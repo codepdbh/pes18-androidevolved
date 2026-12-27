@@ -2,6 +2,7 @@
 // Adaptado de nfsmw-android (codepdbh).
 #include <jni.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -15,6 +16,7 @@
 
 #include "renut_engine/perf/frame_stats.h"
 
+extern std::atomic<uint32_t> g_pes18_game_interval;  // d3d/hooks/state.cpp
 namespace renut::gpu {
 extern std::atomic<bool> g_android_paused;  // gpu/backend/present.cpp
 uint64_t FramesDrawn();
@@ -71,8 +73,9 @@ extern "C" JNIEXPORT void JNICALL Java_com_pes18_androidevolved_NativeBridge_set
 }
 
 // Los FPS del juego (un fotograma por D3DDevice_Swap), para el contador de la Activity.
-extern "C" JNIEXPORT jfloat JNICALL Java_com_pes18_androidevolved_NativeBridge_fps(JNIEnv *, jclass) {
-  return jfloat(renut::frame_stats::Get().fps);
+extern "C" JNIEXPORT jfloat JNICALL Java_com_pes18_androidevolved_NativeBridge_speed(JNIEnv *, jclass) {
+  const double target = g_pes18_game_interval.load(std::memory_order_relaxed) == 2 ? 30.0 : 60.0;
+  return jfloat(std::min(100.0, renut::frame_stats::Get().fps * 100.0 / target));
 }
 extern "C" JNIEXPORT jlong JNICALL Java_com_pes18_androidevolved_NativeBridge_framesDrawn(JNIEnv *, jclass) {
   return jlong(renut::gpu::FramesDrawn());

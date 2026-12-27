@@ -18,6 +18,10 @@
 #include "renut_engine/gpu/overlay/overlay_drawer.h"
 #include "renut_engine/gpu/overlay/overlay_ui.h"
 #include "renut_engine/gpu/backend/video.h"
+#if defined(__ANDROID__)
+#include <cstdlib>
+#include <SDL3/SDL_messagebox.h>
+#endif
 #include "pes18_boot_splash.h"  // PES18-NX (2026-12-22)
 #line 21  // pgo_keep_lines
 
@@ -104,6 +108,14 @@ bool StartRenderer(rex::ui::WindowedAppContext &app_context,
                    std::function<rex::ui::ImGuiDrawer *()> imgui_drawer) {
   if (!Video::CreateHostDevice()) {
     RGPU_ERROR("Renderer initialisation failed");
+#if defined(__ANDROID__)
+    // Without a renderer the game would run behind a black screen.
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "PES 2018",
+                             "La GPU no puede dibujar el juego con este driver de Vulkan. Prueba otro driver en el "
+                             "launcher y, si sigue igual, envía el informe de errores.",
+                             nullptr);
+    std::_Exit(1);
+#endif
     return false;
   }
   // reNut's own overlay (overlay_ui.h), built on the UI thread with the SDK's.

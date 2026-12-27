@@ -5000,6 +5000,15 @@ namespace plume {
             return;
         }
 
+        // A Vulkan 1.1 driver (Mali of 2019-2021 and others) has only the extension's function. Android's loader gives
+        // the core one all the same, and it calls a null pointer: the device itself is asked.
+        if (bufferDeviceAddressSupported) {
+            auto address = reinterpret_cast<PFN_vkGetBufferDeviceAddress>(vkGetDeviceProcAddr(vk, (physicalDeviceProperties.apiVersion < VK_API_VERSION_1_2) ? "vkGetBufferDeviceAddressKHR" : "vkGetBufferDeviceAddress"));
+            if (address != nullptr) {
+                vkGetBufferDeviceAddress = address;
+            }
+        }
+
         for (uint32_t i = 0; i < queueFamilyCount; i++) {
             for (uint32_t j = 0; j < queueFamilies[i].queues.size(); j++) {
                 vkGetDeviceQueue(vk, i, j, &queueFamilies[i].queues[j].vk);
@@ -5039,7 +5048,7 @@ namespace plume {
         allocatorInfo.device = vk;
         allocatorInfo.pVulkanFunctions = &vmaFunctions;
         allocatorInfo.instance = renderInterface->instance;
-        allocatorInfo.vulkanApiVersion = renderInterface->appInfo.apiVersion;
+        allocatorInfo.vulkanApiVersion = std::min(renderInterface->appInfo.apiVersion, physicalDeviceProperties.apiVersion);
 
         res = vmaCreateAllocator(&allocatorInfo, &allocator);
         if (res != VK_SUCCESS) {

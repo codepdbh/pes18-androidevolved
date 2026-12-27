@@ -23,17 +23,19 @@ van por Vulkan.
   juego no se tocan.
 - **Drivers de GPU**: en Adreno trae Turnip (Mesa) y admite otros en `.zip`; el lanzador prueba cada driver aparte antes
   de usarlo.
-- **Reportar un problema**: junta los registros, los datos del teléfono y los del driver en un `.zip` y lo comparte por
-  donde quieras. No se envía nada sin que tú lo mandes.
+- **Reportar un problema**: junta las líneas de error, los datos del teléfono y los del driver, y abre una incidencia de
+  GitHub ya escrita o comparte el informe como archivo. No se envía nada sin que tú lo mandes.
 - **Botones táctiles** que se pueden mover y cambiar de tamaño, y mandos Bluetooth o USB.
-- **Resolución** interna de 480p a 1440p, límite de FPS e imagen 16:9 o a pantalla completa.
+- **Resolución** interna de 360p a 1080p, 60 o 30 imágenes por segundo, suavizado, e imagen 16:9 o a pantalla completa.
+- **Velocidad correcta en teléfonos lentos**: si la GPU no llega a 60 imágenes por segundo, se dibujan menos, pero el
+  partido no va a cámara lenta.
 
 ## Qué necesitas
 
 | | |
 |---|---|
 | Android | 9 o posterior, ARM64 |
-| GPU | Vulkan 1.1 o posterior. Adreno 6xx/7xx, con Turnip o el driver del sistema; Mali, Immortalis, Xclipse y PowerVR, con el del sistema |
+| GPU | Vulkan 1.1 o posterior con `VK_EXT_descriptor_indexing`; el lanzador lo comprueba. Adreno 6xx/7xx, con Turnip o el driver del sistema; Mali, Immortalis, Xclipse y PowerVR, con el del sistema |
 | Memoria | 4 GB de RAM o más y unos 7 GB libres |
 | Juego | Pro Evolution Soccer 2018, Xbox 360, Europa, sin actualización (Title ID `4A3007D3`) |
 | `default.xex` | SHA-256 `18d1e93ee219bd590b2558b6004b05785a36e3bcb01219ef0bccb4bab3552c5d` |
@@ -47,7 +49,7 @@ probado de verdad y en qué teléfono está en [Estado](#estado).
 2. Si tienes mods, copia cada uno en su carpeta: `pes18/mods/<nombre del mod>/*.cpk`.
 3. Instala la app y dale el permiso de acceso a los archivos que pide.
 4. El lanzador marca lo que encuentra. Si está en otro sitio, tócalo en **Carpeta del juego** o **Mods**.
-5. Toca **JUGAR**. La primera vez va a tirones mientras prepara los gráficos; se guardan para las siguientes.
+5. Toca **JUGAR**. La primera vez puede faltar algún detalle un instante mientras prepara los gráficos; se guardan para las siguientes.
 
 ```text
 Almacenamiento interno/pes18/
@@ -64,11 +66,30 @@ en Extras, ajustes de sistema, ajustes de idioma.
 ## Si algo falla
 
 **Reportar un problema**, en el lanzador, prepara el informe. Di qué teléfono es y qué se veía en la pantalla.
-En Adreno, prueba a cambiar de driver; si va lento, baja la resolución a 480p.
+En Adreno, prueba a cambiar de driver; si va lento, baja la resolución a 480p o 360p.
 
 ## Estado
 
-ESTADO_AQUI
+Probado en **un solo teléfono**: Redmi Note 8 (Snapdragon 665, Adreno 610, 4 GB de RAM), con Turnip.
+
+| Prueba en partido | Resultado |
+|---|---|
+| 480p (automática) | Velocidad normal; entre 31 y 36 imágenes dibujadas por segundo |
+| 360p | 56 imágenes dibujadas por segundo |
+| 720p | Velocidad normal; unas 19 imágenes dibujadas por segundo |
+| 480p con texturas BC descomprimidas en la CPU | Velocidad normal; unas 31 imágenes por segundo |
+
+También van los menús, el sonido, las repeticiones, el mod de español latino, guardar y cargar los ajustes, salir al inicio
+de Android y volver.
+
+**Sin probar todavía**:
+
+- Mali, Immortalis, Xclipse, PowerVR y otras Adreno. Hay código para ellas, pero nadie las ha visto funcionar.
+- Un campeonato o una carrera completos, y las opciones en línea.
+- Las resoluciones 540p y 1080p.
+
+En el Redmi Note 8, el driver de fábrica no sirve porque le falta `VK_EXT_descriptor_indexing`: hay que usar Turnip, que es
+lo que elige el modo automático. Los saques desde detrás de la portería son la vista más pesada.
 
 ## Compilar
 

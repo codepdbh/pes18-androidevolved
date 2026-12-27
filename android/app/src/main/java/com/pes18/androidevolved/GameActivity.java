@@ -25,9 +25,9 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
     private long drawnAt, drawnBefore;
     private final Runnable fpsTick = new Runnable() { @Override public void run() {
         try {
-            long now = SystemClock.elapsedRealtime(), drawn = NativeBridge.framesDrawn(); float game = NativeBridge.fps();
-            if (drawnAt > 0 && now > drawnAt) fps.setText(String.format(Locale.ROOT, game < 57 ? "%.0f FPS · velocidad %.0f %%" : "%.0f FPS",
-                    (drawn - drawnBefore) * 1000f / (now - drawnAt), Math.min(100, game * 100 / 60)));
+            long now = SystemClock.elapsedRealtime(), drawn = NativeBridge.framesDrawn(); float speed = NativeBridge.speed();
+            if (drawnAt > 0 && now > drawnAt) fps.setText(String.format(Locale.ROOT, speed < 95 ? "%.0f FPS · velocidad %.0f %%" : "%.0f FPS",
+                    (drawn - drawnBefore) * 1000f / (now - drawnAt), speed));
             drawnAt = now; drawnBefore = drawn;
         } catch (UnsatisfiedLinkError ignored) { }
         main.postDelayed(this, 1000);
@@ -42,6 +42,8 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
         try { Os.setenv("REX_APP_FOLDER", root.getAbsolutePath(), true); Os.setenv("TMPDIR", getCacheDir().getAbsolutePath(), true); }
         catch (ErrnoException e) { Log.w(TAG, "REX_APP_FOLDER", e); }
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        seedPipelines(root);
+        for (String e : testArguments()) if (e.startsWith("env:")) try { Os.setenv(e.substring(4, e.indexOf('=')), e.substring(e.indexOf('=') + 1), true); } catch (ErrnoException x) { Log.w(TAG, e, x); }
         super.onCreate(state);
         if (mBrokenLibraries) return;
         useWholeScreen();
@@ -107,6 +109,22 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
         if (finishing) android.os.Process.killProcess(android.os.Process.myPid());
     }
 
+    // Los estados de dibujo que el juego usa, ya vistos en otras partidas: el driver compila sus shaders desde el primer
+    // arranque, durante los logotipos y los menus, y no al salir al campo. El juego sigue ampliando la lista.
+    private void seedPipelines(File root) {
+        File list = new File(root, "pipeline_list.bin"); if (list.exists()) return;
+        File part = new File(root, "pipeline_list.tmp");
+        try (java.io.InputStream in = getAssets().open("pipeline_list.bin")) {
+            java.nio.file.Files.copy(in, part.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            if (!part.renameTo(list)) part.delete();
+        } catch (java.io.IOException e) { Log.i(TAG, "Sin lista de shaders inicial: " + e.getMessage()); }
+    }
+
+    // Para las pruebas: adb shell am start ... --esa args "--clave=valor,env:VARIABLE=valor"
+    private String[] testArguments() {
+        String[] extra = BuildConfig.DEBUG ? getIntent().getStringArrayExtra("args") : null; return extra == null ? new String[0] : extra;
+    }
+
     @Override protected String[] getArguments() {
         List<String> args = new ArrayList<>(); File root = GameFiles.appRoot(this), data = GameFiles.dataRoot(this);
         args.add("--game_data_root=" + (data == null ? GameFiles.gameFolder(this) : data).getAbsolutePath());
@@ -116,9 +134,8 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
         args.add("--game_mods_off=" + String.join("|", GameFiles.modsOff(this)));
         GpuDrivers.arguments(this, args);
         GameOptions.arguments(this, args);
-        // Para las pruebas: adb shell am start ... --esa args "--clave=valor"
-        String[] extra = BuildConfig.DEBUG ? getIntent().getStringArrayExtra("args") : null;
-        if (extra != null) for (String e : extra) {
+        for (String e : testArguments()) {
+            if (e.startsWith("env:")) continue;
             String key = e.substring(0, e.indexOf('=') + 1);
             if (!key.isEmpty()) args.removeIf(a -> a.startsWith(key));
             args.add(e);

@@ -1794,6 +1794,13 @@ bool Video::CreateHostDevice() {
     RGPU_ERROR("{} device creation failed", BackendName(ActiveBackend()));
     return false;
   }
+#if defined(__ANDROID__)
+  if (!s.device->getCapabilities().descriptorIndexing && !std::getenv("PES18_ANY_GPU")) {
+    RGPU_ERROR("{} has no VK_EXT_descriptor_indexing: its driver cannot run the game's shaders",
+               s.device->getDescription().name);
+    return false;
+  }
+#endif
   banjo::renut_gpu::OnDeviceCreated(s.device.get());
   s.backend_description =
       std::string(BackendName(ActiveBackend())) + " on " + s.device->getDescription().name;
