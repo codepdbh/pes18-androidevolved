@@ -158,6 +158,10 @@ namespace plume {
         std::string entryPointName;
         VulkanDevice *device = nullptr;
         RenderShaderFormat format = RenderShaderFormat::UNKNOWN;
+        // A vertex shader's input locations: bit n for location n of the code given. In the module they are renumbered in
+        // order from 0 (phones have 16 or so, and fetch every attribute of the pipeline, read or not).
+        uint64_t inputLocations = 0;
+        bool inputLocationsKnown = false;
 
         VulkanShader(VulkanDevice *device, const void *data, uint64_t size, const char *entryPointName, RenderShaderFormat format);
         ~VulkanShader() override;

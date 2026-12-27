@@ -112,6 +112,21 @@ static void AndroidFetches(std::string& text)
     }
     text = std::move(result);
 }
+
+// PES's last pass (ps BE2F7EB33377CBFC and 85EEBAAD614BAF1B): FXAA and the colour table. Its edge maths and four more
+// samples are predicated line by line; here they are one branch, and constant 930 leaves them out of the pipeline.
+static void AndroidFxaa(std::string& text)
+{
+    constexpr std::string_view kTest = "\tp0 = r2.w != 0.0;\n", kEnd = "\tr0.xyz = renutXMul(r2.xyz, c253.www) + c253.zzz;\n";
+    if (text.find("#define fxaaParam2") == std::string::npos)
+        return;
+    const size_t test = text.find(kTest);
+    const size_t end = test == std::string::npos ? test : text.find(kEnd, test);
+    if (end == std::string::npos)
+        return;
+    text.insert(end, "\t}\n");
+    text.insert(test + kTest.size(), "\tp0 = p0 || g_androidNoFxaa != 0;\n\t[branch] if (!p0) {\n");
+}
 #endif
 
 int main(int argc, char** argv)
@@ -325,7 +340,9 @@ int main(int argc, char** argv)
                 // renut-ultimate (from rr6-nx and vivapinata-nx, which listed the vertex shaders drawn with a plane): every vertex
                 // shader writes the user clip plane's distance; the draw gives a zero plane when it has none (render/draw.cpp
                 // UserClipPlane). The host geometry shaders pass it through (shaders/host/*_gs.hlsl), so every vertex shader has it.
-                recompiler.userClipPlane = true;
+                // Android: none. PES sets no plane (the draws log one if it ever does), and a phone's GPU clips every
+                // triangle against it.
+                recompiler.userClipPlane = std::getenv("RENUT_RECOMP_ANDROID") == nullptr;
 #endif
                 recompiler.recompile(shader.data, include);
 
@@ -428,6 +445,8 @@ int main(int argc, char** argv)
                 {
                     AndroidFetches(recompiler.out);
                     AndroidFetches(originalHlsl);
+                    AndroidFxaa(recompiler.out);
+                    AndroidFxaa(originalHlsl);
                 }
                 if (dekoOnly)  // dmc_devil-nx: the deko3d SPIR-V alone, as the BANJO_DEKO3D_SPIRV_DIR block below makes it
                 {

@@ -101,6 +101,9 @@ REXCVAR_DEFINE_BOOL(renut_pipeline_list_read_whole, true, "Nuts&Bolts/Graphics",
                     "The pipeline list read in one read (Gears-NX: 1.5 s off a 7.7 MB list's start on the console). "
                     "false: a byte at a time, as before; the same bytes")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+REXCVAR_DEFINE_BOOL(pes18_fxaa, true, "PES18/GPU",
+                    "The game's own edge smoothing (FXAA, in its last pass; Android). false: faster and sharper, with stairs")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 REXCVAR_DEFINE_INT32(pes18_pipeline_wait_ms, -1, "PES18/GPU",
                      "A scene draw (one with a depth buffer) whose pipeline was never built: the milliseconds a frame waits "
                      "for it at most; then the draw is left out until a worker has built it. A phone's driver takes up to 3 s "
@@ -343,7 +346,11 @@ namespace {
 // (ilomilo_renut_gs_no_clip) asks the same, so the two cannot disagree: a vertex shader that writes the clip
 // distance always gets the geometry shaders that pass it on.
 inline bool VertexShaderWritesNoClip(const PipelineKey &key) {
+#if defined(__ANDROID__)  // no shader has one there (tools/android/shader_cache.sh)
+  return true;
+#else
   return key.vertex_shader && !(key.reserved & 8u);
+#endif
 }
 
 // Any thread: reads only what device creation set up.
@@ -610,6 +617,14 @@ std::unique_ptr<plume::RenderPipeline> Build(const PipelineKey &key, const Pipel
   if (key.pixel_shader && SasrtSmaaReplacesFxaa() &&
       static_cast<const ShaderCacheEntry *>(key.pixel_shader)->hash == 0x6C215354C35798B8ull)
     spec[spec_count++] = plume::RenderSpecConstant(930, 1);
+#if defined(__ANDROID__)
+  static const bool no_fxaa = !REXCVAR_GET(pes18_fxaa);
+  if (key.pixel_shader && no_fxaa) {
+    const uint64_t ps = static_cast<const ShaderCacheEntry *>(key.pixel_shader)->hash;
+    if (ps == 0xBE2F7EB33377CBFCull || ps == 0x85EEBAAD614BAF1Bull)
+      spec[spec_count++] = plume::RenderSpecConstant(930, 1);
+  }
+#endif
   // sasrt-nx (2026-11-08, sasrt_gpu_clip_spec; the second GPU round): a draw without a user clip plane (key bit 3
   // clear): the vertex shader without its clip distance (constant 929 = 0, pass clipspec); plume_deko3d sets the clip slot
   // off for the pipeline (Deko3DGraphicsPipeline::noUserClip).

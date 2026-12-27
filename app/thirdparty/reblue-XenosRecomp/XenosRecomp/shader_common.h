@@ -306,6 +306,8 @@ struct RenutUboShared { uint4 v[RENUT_SHARED_VECTORS]; };
 [[vk::constant_id(903)]] const uint g_androidAlphaFunc = 0;
 [[vk::constant_id(904)]] const uint g_androidPatchKind = 0;
 [[vk::constant_id(926)]] const uint g_androidPlainFetches = 0;
+// 930: the game's FXAA pass without the edge smoothing (main.cpp AndroidFxaa).
+[[vk::constant_id(930)]] const uint g_androidNoFxaa = 0;
 // The fetch constant of the fetch that follows (main.cpp AndroidFetches writes it before each one); 31 is never plain.
 static uint renutFetchConstant = 31u;
 #endif
@@ -513,9 +515,15 @@ float renutTextureScale(uint resourceDescriptorIndex)
     return select(code == 1u, 2.0f / 3.0f,  // port 416: float literals (2/3 and 4/3 round to the same floats)
            select(code == 2u, 1.5f,
            select(code == 3u, 2.0f,
+#ifdef RENUT_ANDROID  // 540 and 360 lines (render_scale.h)
+           select(code == 4u, 0.75f,
+           select(code == 5u, 4.0f,
+           select(code == 6u, 0.5f,
+#else
            select(code == 4u, 3.0f,
            select(code == 5u, 4.0f,
            select(code == 6u, 6.0f,
+#endif
            select(code == 7u, 4.0f / 3.0f, 1.0f)))))));
 }
 

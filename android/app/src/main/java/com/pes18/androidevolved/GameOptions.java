@@ -6,7 +6,7 @@ import java.util.List;
 
 /** Lo que se elige en el lanzador, y como llega al juego: --clave=valor en la linea de ordenes de libmain. */
 final class GameOptions {
-    static final String LANGUAGE = "language", RESOLUTION = "resolution", FPS = "fps", ASPECT = "aspect", MSAA = "msaa",
+    static final String LANGUAGE = "language", RESOLUTION = "resolution", FPS = "fps", ASPECT = "aspect", MSAA = "msaa", FXAA = "fxaa",
             SHOW_FPS = "show_fps", CORES = "cores", LOG = "log";
 
     static final class Option {
@@ -17,11 +17,12 @@ final class GameOptions {
     static final Option[] ALL = {
         new Option(LANGUAGE, "Idioma", "auto", new String[] {"auto", "mex", "eng", "ger", "fra", "ita"},
                 new String[] {"Automático", "Español latino · con el mod", "Inglés", "Alemán", "Francés", "Italiano"}),
-        new Option(RESOLUTION, "Resolución", "auto", new String[] {"auto", "480p", "720p", "1080p"},
-                new String[] {"Automática", "480p · más rápido", "720p · la original", "1080p · más nítido"}),
-        new Option(FPS, "Límite de FPS", "60", new String[] {"60", "30"}, new String[] {"60 FPS", "30 FPS · menos calor"}),
+        new Option(RESOLUTION, "Resolución", "auto", new String[] {"auto", "360p", "480p", "540p", "720p", "1080p"},
+                new String[] {"Automática", "360p · la más rápida", "480p · rápida", "540p", "720p · la original", "1080p · la más nítida"}),
+        new Option(FPS, "Imágenes por segundo", "60", new String[] {"60", "30"}, new String[] {"Hasta 60", "30 · menos calor y batería"}),
         new Option(ASPECT, "Imagen", "fit", new String[] {"fit", "stretch"}, new String[] {"16:9 original", "Toda la pantalla"}),
-        new Option(MSAA, "Suavizado de bordes", "1", new String[] {"1", "2", "4"}, new String[] {"Desactivado", "MSAA 2x", "MSAA 4x"}),
+        new Option(MSAA, "Suavizado extra", "1", new String[] {"1", "2", "4"}, new String[] {"Desactivado", "MSAA 2x", "MSAA 4x"}),
+        new Option(FXAA, "Suavizado del juego", "true", new String[] {"true", "false"}, new String[] {"FXAA, como en la consola", "Desactivado · más rápido"}),
         new Option(CORES, "Núcleos rápidos", "true", new String[] {"true", "false"}, new String[] {"Solo los rápidos", "Los que decida Android"}),
         new Option(SHOW_FPS, "Contador de FPS", "false", new String[] {"false", "true"}, new String[] {"Oculto", "Visible"}),
         new Option(LOG, "Registro", "info", new String[] {"info", "debug", "off"}, new String[] {"Normal", "Detallado", "Desactivado"}),
@@ -55,7 +56,8 @@ final class GameOptions {
         args.add("--language=" + (l.equals("mex") ? "Spanish" : l.equals("ger") ? "German" : l.equals("fra") ? "French" : l.equals("ita") ? "Italian" : "English"));
         if (l.equals("mex")) args.add("--user_country=71");
         args.add("--renut_resolution=" + resolution(c));
-        args.add("--frame_cap=" + get(c, FPS));
+        args.add("--pes18_draw_fps=" + get(c, FPS));
+        args.add("--pes18_fxaa=" + get(c, FXAA));
         args.add("--msaa_level=" + get(c, MSAA));
         args.add("--pes18_present_stretch=" + get(c, ASPECT).equals("stretch"));
         args.add("--pes18_android_big_cores=" + get(c, CORES));

@@ -1589,6 +1589,11 @@ std::atomic<uint64_t> g_frames_drawn{0};
 }
 uint64_t FramesDrawn() { return g_frames_drawn.load(std::memory_order_relaxed); }
 
+REXCVAR_DEFINE_INT32(pes18_draw_fps, 60, "PES18/GPU",
+                     "The frames drawn a second in what runs at 60: 60, or 30 (one in two is drawn; the match keeps its "
+                     "speed, with less heat)")
+    .allowed({"30", "60"});
+
 void Video::DecideFrameSkip() {
   static uint32_t run = 0;
   if (!g_skip_frame)
@@ -1614,6 +1619,9 @@ void Video::DecideFrameSkip() {
   // The render thread waits for the display's image, so there is never more than one frame waiting here: late and the
   // GPU still at work is enough. Late with the GPU idle is the CPU's doing, and there a skip gains nothing.
   g_skip_frame = pending >= 1;
+  if (!g_skip_frame && run == 0 && REXCVAR_GET(pes18_draw_fps) == 30 &&
+      ::g_pes18_game_interval.load(std::memory_order_relaxed) != 2)
+    g_skip_frame = true;
   static uint32_t frames = 0, skipped = 0;
   static int64_t since = NowMs();
   ++frames;

@@ -40,6 +40,10 @@ struct RenderScale {
     kDenominators[code] = denominator;
     kFactors[code] = float(numerator) / float(denominator);
   }
+#elif defined(__ANDROID__)
+  // Codes 4 and 6 are 540 and 360 lines, for phones, not the PC's 4K (the same in shader_common.h).
+  static constexpr uint32_t kNumerators[kCount] = {1, 2, 3, 2, 3, 4, 1, 4};
+  static constexpr uint32_t kDenominators[kCount] = {1, 3, 2, 1, 4, 1, 2, 3};
 #else
   static constexpr uint32_t kNumerators[kCount] = {1, 2, 3, 2, 3, 4, 6, 4};
   static constexpr uint32_t kDenominators[kCount] = {1, 3, 2, 1, 1, 1, 1, 3};

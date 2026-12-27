@@ -21,6 +21,7 @@
 #include <utility>  // sasrt-nx (2026-12-03): SasrtKickFetchRanges
 #include <vector>
 
+#include <rex/cvar.h>
 #include <rex/types.h>
 
 #include "renut_engine/gpu/d3d/d3d.h"
@@ -224,6 +225,8 @@ extern uint64_t g_group_pointer_reads, g_group_pointer_differ;
 
 // pes18_frame_skip (render thread; Video::DecideFrameSkip): this frame's draws, clears, resolves and present are not made.
 extern bool g_skip_frame;
+REXCVAR_DECLARE(int32_t, pes18_frame_skip);
+REXCVAR_DECLARE(int32_t, pes18_draw_fps);
 // Whether the draw being made goes to the match's picture, which is drawn again every frame.
 bool SceneDrawLocked();
 

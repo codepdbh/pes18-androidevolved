@@ -104,7 +104,7 @@ static int32_t LinesForScaleHeight(int32_t h) {
 REXCVAR_DEFINE_STRING(renut_resolution, "720p", "Nuts&Bolts/Graphics",
                       "Internal render resolution, by its height: 480p, 720p (the game's own), "
                       "1080p, 1440p or 4K (2160 lines). Applies from the next frame.")
-    .allowed({"480p", "720p", "1080p", "1440p", "4K"});
+    .allowed({"360p", "480p", "540p", "720p", "1080p", "1440p", "4K"});
 
 // ssasr-nx (2026-11-26, batch 4 #17): CaptureStackHeaders latches it (banjo_renut_tuning.cpp defines it).
 REXCVAR_DECLARE(bool, blur_renut_stack_surface_headers);  // banjo_renut_tuning.cpp
@@ -798,11 +798,20 @@ void LatchResolutionScaleLocked() {
   }
   const std::string resolution = REXCVAR_GET(renut_resolution);
   // Codes of RenderScale.
+#if defined(__ANDROID__)
+  RenderScale scale{resolution == "360p"    ? 6u
+                    : resolution == "480p"  ? 1u
+                    : resolution == "540p"  ? 4u
+                    : resolution == "1080p" ? 2u
+                    : resolution == "1440p" ? 3u
+                                            : 0u};
+#else
   RenderScale scale{resolution == "480p"    ? 1u
                     : resolution == "1080p" ? 2u
                     : resolution == "1440p" ? 3u
                     : resolution == "4K"    ? 4u
                                             : 0u};
+#endif
   RenderScale ui = scale;
   // banjo-nx (2026-10-18): the deko3d renderer drew at the console's resolution only (tools/deko3d_glsl_opt.py, pass
   // scale1). banjo-nx (2026-10-21, internal resolution, the user's request; the docked 1920x1080 swapchain from sa2-nx

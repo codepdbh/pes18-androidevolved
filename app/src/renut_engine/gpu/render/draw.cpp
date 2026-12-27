@@ -23610,6 +23610,21 @@ bool SceneTargetsLocked(const u32 *words) {
   if (!s)
     return false;
   const u32 w = s->width, h = s->height;
+  if ((w == 128 && h == 3328) || (w == 64 && h == 1664)) {
+    // The crowd's animated sheets: some are drawn once, others every frame for the whole match. Left out once drawn in
+    // two seconds of frames on end.
+    struct Run {
+      uint64_t frame = 0;
+      u32 frames = 0;
+    };
+    static std::unordered_map<u32, Run> runs;
+    Run &run = runs[va];
+    if (const uint64_t now = TextureFrameLocked(); run.frame != now) {
+      run.frames = run.frame + 1 == now ? run.frames + 1 : 0;
+      run.frame = now;
+    }
+    return run.frames >= 120;
+  }
   return (w == 1280 && h >= 720) || (w == 640 && h == 360) || (w == 320 && h == 180) || (w == 80 && h == 45) ||
          (w == 1 && h == 1) || (w == 1024 && h == 1024 && s->depth);
 }
@@ -23624,7 +23639,8 @@ bool SceneDrawLocked() {
 }
 bool DrawStateLocked(const u8 *device_state, const DrawCall &call, const ReplayConstants *replay) {
   g_draw_device_state = device_state;
-  if (g_skip_frame && SceneDrawLocked()) [[unlikely]]
+  static const bool skips = REXCVAR_GET(pes18_frame_skip) > 0 || REXCVAR_GET(pes18_draw_fps) == 30;
+  if (skips && SceneDrawLocked() && g_skip_frame) [[unlikely]]  // (asked in every frame: the crowd's sheets are counted)
     return true;
   static const bool oob_on = REXCVAR_GET(ssasr_oob_triangles);
   if (oob_on && call.indexed && call.count >= 6 && !call.up_indices) [[unlikely]] {

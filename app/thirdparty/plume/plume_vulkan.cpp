@@ -15,6 +15,7 @@
 #include <cmath>
 #include <climits>
 #include <atomic>
+#include <bitset>
 #include <cstdio>
 #include <cstring>
 #include <new>
@@ -1651,6 +1652,49 @@ namespace plume {
 
     // VulkanShader
 
+    // The vertex inputs' locations renumbered from 0 in 'code', the ones it had in 'mask'. False: not a vertex shader, or a
+    // form this does not expect, left alone.
+    static bool compactVertexInputs(std::vector<uint32_t> &code, uint64_t &mask) {
+        constexpr uint32_t OpEntryPoint = 15, OpVariable = 59, OpDecorate = 71, Location = 30, Input = 1, Vertex = 0;
+        std::vector<uint32_t> inputs;
+        std::vector<size_t> locations;
+        bool vertex = false;
+        for (size_t at = 5; at < code.size();) {
+            const uint32_t op = code[at] & 0xFFFF, length = code[at] >> 16;
+            if (length == 0 || at + length > code.size()) {
+                return false;
+            }
+            if (op == OpEntryPoint && length > 1) {
+                vertex = vertex || code[at + 1] == Vertex;
+            } else if (op == OpVariable && length > 3 && code[at + 3] == Input) {
+                inputs.push_back(code[at + 2]);
+            } else if (op == OpDecorate && length == 4 && code[at + 2] == Location) {
+                locations.push_back(at);
+            }
+            at += length;
+        }
+        if (!vertex) {
+            return false;
+        }
+        mask = 0;
+        std::vector<size_t> used;
+        for (size_t at : locations) {
+            if (std::find(inputs.begin(), inputs.end(), code[at + 1]) == inputs.end()) {
+                continue;
+            }
+            const uint32_t location = code[at + 3];
+            if (location >= 64 || (mask & (1ull << location)) != 0) {
+                return false;
+            }
+            mask |= 1ull << location;
+            used.push_back(at);
+        }
+        for (size_t at : used) {
+            code[at + 3] = uint32_t(std::bitset<64>(mask & ((1ull << code[at + 3]) - 1)).count());
+        }
+        return true;
+    }
+
     VulkanShader::VulkanShader(VulkanDevice *device, const void *data, uint64_t size, const char *entryPointName, RenderShaderFormat format) {
         assert(device != nullptr);
         assert(data != nullptr);
@@ -1666,6 +1710,11 @@ namespace plume {
         shaderInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
         shaderInfo.pCode = reinterpret_cast<const uint32_t *>(data);
         shaderInfo.codeSize = size;
+        std::vector<uint32_t> code(shaderInfo.pCode, shaderInfo.pCode + size / 4);
+        inputLocationsKnown = compactVertexInputs(code, inputLocations);
+        if (inputLocationsKnown) {
+            shaderInfo.pCode = code.data();
+        }
         VkResult res = vkCreateShaderModule(device->vk, &shaderInfo, nullptr, &vk);
         if (res != VK_SUCCESS) {
             fprintf(stderr, "vkCreateShaderModule failed with error code 0x%X.\n", res);
@@ -1865,19 +1914,32 @@ namespace plume {
 
         for (uint32_t i = 0; i < desc.inputElementsCount; i++) {
             const RenderInputElement &inputElement = desc.inputElements[i];
-            // Phones usually have 16 attributes. The layouts carry an element for every input a shader could have, most
-            // of them read by none: those past the limit are left out.
-            if (inputElement.location >= device->physicalDeviceProperties.limits.maxVertexInputAttributes) {
+            // The layouts carry an element for every input a shader could have; the pipeline takes the ones this one reads.
+            uint32_t location = inputElement.location;
+            if (const auto *shader = static_cast<const VulkanShader *>(desc.vertexShader); shader->inputLocationsKnown) {
+                const uint64_t read = shader->inputLocations;
+                if (location >= 64 || (read & (1ull << location)) == 0) {
+                    continue;
+                }
+                location = uint32_t(std::bitset<64>(read & ((1ull << location) - 1)).count());
+            }
+            if (location >= device->physicalDeviceProperties.limits.maxVertexInputAttributes) {
                 continue;
             }
 
             VkVertexInputAttributeDescription attribute = {};
-            attribute.location = inputElement.location;
+            attribute.location = location;
             attribute.binding = inputElement.slotIndex;
             attribute.format = toVk(inputElement.format);
             attribute.offset = inputElement.alignedByteOffset;
             vertexAttributes.emplace_back(attribute);
         }
+
+        // Nor the streams none of them comes from.
+        vertexBindings.erase(std::remove_if(vertexBindings.begin(), vertexBindings.end(), [](const VkVertexInputBindingDescription &binding) {
+            return std::none_of(vertexAttributes.begin(), vertexAttributes.end(),
+                                [&binding](const VkVertexInputAttributeDescription &a) { return a.binding == binding.binding; });
+        }), vertexBindings.end());
 
         VkPipelineVertexInputStateCreateInfo vertexInput = {};
         vertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;

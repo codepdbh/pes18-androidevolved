@@ -2503,8 +2503,12 @@ void ShaderRecompiler::recompileConstants(const uint8_t* shaderData)
 
     out += "#ifdef __spirv__\n\n";
 
+    out += "#ifdef RENUT_ANDROID\n";  // the bones' matrices: four times three indexed reads a vertex
+    println("#define g_C(INDEX) g_Ubo{}.v[(uint)(INDEX) & 255u]", shaderName);
+    out += "#else\n";
     println("#define g_C(INDEX) select((uint)(INDEX) < 256u, g_Ubo{}.v[min((uint)(INDEX), 255u)], 0.0)",
         shaderName);
+    out += "#endif\n";
 
     for (uint32_t r = 0; r < SAMPLER_COUNT; r++)
     {
