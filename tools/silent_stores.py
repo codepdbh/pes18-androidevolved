@@ -44,7 +44,7 @@ OURS = re.compile(r'^(\s*)if \(REX_SILENT_(?:D_)?U\d+\(.*?\)\) (?=(?:REX|BANJO_H
 MARKER = '// renut-ultimate: stores that change nothing are not made (tools/silent_stores.py, game-code idea 215)\n'
 END = '// (end of tools/silent_stores.py)\n'
 MACROS = MARKER + '''// Whether the memory holds something else than what is about to be stored there.
-#if defined(__SWITCH__) && !defined(REX_SILENT_STORES_OFF)
+#if (defined(__SWITCH__) || defined(__ANDROID__)) && !defined(REX_SILENT_STORES_OFF)
 #define REX_SILENT_D_U8(r, d, y) (__builtin_expect(REX_LOAD_D_U8(r, d) != (u8)(y), 0))
 #define REX_SILENT_D_U16(r, d, y) (__builtin_expect(REX_LOAD_D_U16(r, d) != (u16)(y), 0))
 #define REX_SILENT_D_U32(r, d, y) (__builtin_expect(REX_LOAD_D_U32(r, d) != (u32)(y), 0))

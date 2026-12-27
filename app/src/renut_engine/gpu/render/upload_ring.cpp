@@ -108,7 +108,10 @@ bool UploadRing::AddChunk(uint64_t min_size) {
   }
   buffer->setName(std::string(name_) + " #" + std::to_string(chunks_.size()));
   Chunk chunk;
-  chunk.address = buffer->getDeviceAddress();
+#if defined(__ANDROID__)
+  if (device_->getCapabilities().bufferDeviceAddress)  // many phones have none; only the point sprites read by address
+#endif
+    chunk.address = buffer->getDeviceAddress();
   chunk.mapped = static_cast<uint8_t *>(mapped);
   chunk.size = size;
   if (constant_sets_) {

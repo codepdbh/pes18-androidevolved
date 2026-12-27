@@ -97,7 +97,7 @@ MACROS = MARKER + '''
 #if defined(REX_FLUSH_FLOW_OFF)
 #define REX_FLUSH_KNOWN_ON() ctx.fpscr.enableFlushMode()
 #define REX_FLUSH_KNOWN_OFF() ctx.fpscr.disableFlushMode()
-#elif defined(__SWITCH__)
+#elif (defined(__SWITCH__) || defined(__ANDROID__))
 #define REX_FLUSH_KNOWN_ON() ((void)0)
 #define REX_FLUSH_KNOWN_OFF() ((void)0)
 #else

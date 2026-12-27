@@ -74,9 +74,10 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
     @Override protected void onResume() {
         super.onResume();
         if (mBrokenLibraries || controls == null) return;
-        inputManager.registerInputDeviceListener(this, null); refreshGamepads();
+        inputManager.registerInputDeviceListener(this, null); refreshGamepads(); NativeBridge.setPaused(false);
     }
     @Override protected void onPause() {
+        if (!mBrokenLibraries) NativeBridge.setPaused(true);
         if (inputManager != null) inputManager.unregisterInputDeviceListener(this);
         if (controls != null && controls.isEditing()) controls.setEditing(false);
         super.onPause();
@@ -99,7 +100,12 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
         GameOptions.arguments(this, args);
         // Para las pruebas: adb shell am start ... --esa args "--clave=valor"
         String[] extra = BuildConfig.DEBUG ? getIntent().getStringArrayExtra("args") : null;
-        if (extra != null) Collections.addAll(args, extra);
+        if (extra != null) for (String e : extra) {
+            String key = e.substring(0, e.indexOf('=') + 1);
+            if (!key.isEmpty()) args.removeIf(a -> a.startsWith(key));
+            args.add(e);
+        }
+        args.removeIf(a -> a.endsWith("="));   // con un valor vacio, el lector de argumentos se traga el siguiente
         return args.toArray(new String[0]);
     }
 
@@ -109,6 +115,11 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
         if (device == null || device.isVirtual()) {
             return false;
         }
+        // Los lectores de huella de muchos Xiaomi (uinput-fpc, uinput-goodix) se anuncian como mandos.
+        String name = device.getName().toLowerCase(Locale.ROOT);
+        if (name.startsWith("uinput-") || name.contains("fingerprint") || name.contains("goodix") || name.contains("silead")) return false;
+        boolean buttons = device.hasKeys(KeyEvent.KEYCODE_BUTTON_A)[0];
+        if (!buttons && (device.getMotionRange(MotionEvent.AXIS_X) == null || device.getMotionRange(MotionEvent.AXIS_Y) == null)) return false;
         int sources = device.getSources();
         return (sources & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
                 (sources & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;

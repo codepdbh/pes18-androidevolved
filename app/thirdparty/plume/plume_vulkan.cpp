@@ -1865,10 +1865,10 @@ namespace plume {
 
         for (uint32_t i = 0; i < desc.inputElementsCount; i++) {
             const RenderInputElement &inputElement = desc.inputElements[i];
-            // Phones usually have 16 attributes: a shader with more is not drawn (its pipeline would crash the driver).
+            // Phones usually have 16 attributes. The layouts carry an element for every input a shader could have, most
+            // of them read by none: those past the limit are left out.
             if (inputElement.location >= device->physicalDeviceProperties.limits.maxVertexInputAttributes) {
-                fprintf(stderr, "Pipeline with vertex attribute %u of %u refused.\n", inputElement.location, device->physicalDeviceProperties.limits.maxVertexInputAttributes);
-                return;
+                continue;
             }
 
             VkVertexInputAttributeDescription attribute = {};

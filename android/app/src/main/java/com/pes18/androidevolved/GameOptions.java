@@ -15,8 +15,8 @@ final class GameOptions {
         String label(String v) { for (int i = 0; i < values.length; i++) if (values[i].equals(v)) return labels[i]; return labels[0]; }
     }
     static final Option[] ALL = {
-        new Option(LANGUAGE, "Idioma", "1", new String[] {"1", "3", "4", "6"},
-                new String[] {"Inglés (el del mod latino)", "Alemán", "Francés", "Italiano"}),
+        new Option(LANGUAGE, "Idioma", "auto", new String[] {"auto", "mex", "eng", "ger", "fra", "ita"},
+                new String[] {"Automático", "Español latino · con el mod", "Inglés", "Alemán", "Francés", "Italiano"}),
         new Option(RESOLUTION, "Resolución", "auto", new String[] {"auto", "480p", "720p", "1080p"},
                 new String[] {"Automática", "480p · más rápido", "720p · la original", "1080p · más nítido"}),
         new Option(FPS, "Límite de FPS", "60", new String[] {"60", "30"}, new String[] {"60 FPS", "30 FPS · menos calor"}),
@@ -43,8 +43,17 @@ final class GameOptions {
         String r = get(c, RESOLUTION);
         return r.equals("auto") ? GpuProfile.of(c).resolution : r;
     }
+    /** El codigo de tres letras del idioma. El español latino solo existe si el mod que lo trae esta puesto. */
+    static String language(Context c) {
+        String l = get(c, LANGUAGE);
+        if (l.equals("auto") || l.equals("mex")) return GameFiles.hasArchive(c, "dt20_mex_x36.cpk") ? "mex" : "eng";
+        return l;
+    }
     static void arguments(Context c, List<String> args) {
-        args.add("--user_language=" + get(c, LANGUAGE));
+        // El juego decide su idioma con el de la consola y, para el español, con el pais (71: Mexico).
+        String l = language(c);
+        args.add("--language=" + (l.equals("mex") ? "Spanish" : l.equals("ger") ? "German" : l.equals("fra") ? "French" : l.equals("ita") ? "Italian" : "English"));
+        if (l.equals("mex")) args.add("--user_country=71");
         args.add("--renut_resolution=" + resolution(c));
         args.add("--frame_cap=" + get(c, FPS));
         args.add("--msaa_level=" + get(c, MSAA));

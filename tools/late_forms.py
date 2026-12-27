@@ -33,7 +33,7 @@ BLOCK = MARKER + '''#ifndef REX_STACK_RANGE
 extern "C" void RexStackRangeBroken(unsigned long long r1) noexcept;
 #define REX_STACK_RANGE(r) \\
   do { if ((r).u64 - 0x10000ull >= 0x7EFF0000ull || ((r).u64 & 15)) [[unlikely]] RexStackRangeBroken((r).u64); } while (0)
-#elif defined(__SWITCH__) && !defined(REX_STACK_RANGE_OFF)
+#elif (defined(__SWITCH__) || defined(__ANDROID__)) && !defined(REX_STACK_RANGE_OFF)
 #define REX_STACK_RANGE(r)                                          \\
   do {                                                              \\
     if ((r).u64 - 0x10000ull >= 0x7EFF0000ull) __builtin_unreachable(); \\

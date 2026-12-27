@@ -139,6 +139,12 @@ void S4QueueFile(std::filesystem::path path, std::vector<uint8_t> bytes);  // re
 
 namespace {
 
+#if defined(__ANDROID__)
+}  // namespace
+std::atomic<bool> g_android_paused{false};  // android/android_glue.cpp: between the activity's onPause and onResume
+namespace {
+#endif
+
 // renut_vsync onto the swapchain (both backends start with it on). Vulkan
 // makes the change by recreating the swapchain, which needsResize asks for.
 void ApplyVsync(VideoState &s) {
@@ -166,6 +172,47 @@ void RebuildSwapChain(VideoState &s) {
       RGPU_ERROR("Swapchain resize failed");  // 0x0 while minimized is expected
   }
 }
+
+#if defined(__ANDROID__)
+// The activity in the background: the render thread waits here, and the game with it (it is at most rr6_frames_ahead
+// frames ahead), so a match stops while the player is in another app. Back in front SDL gives another surface, and the
+// swap chain is made again on it.
+void WaitForAndroidWindow(VideoState &s) {
+  static plume::RenderWindow made_for = nullptr;
+  plume::RenderWindow window = nullptr;
+  uint32_t w = 0, h = 0;
+  const auto ready = [&] {
+    return !g_android_paused.load(std::memory_order_acquire) && GetRenderWindowPixelSize(w, h) && GetNativeRenderWindow(window);
+  };
+  bool recreate = false;
+  if (!ready()) {
+    if (s.list_open)
+      detail::SubmitAndAdvance(s, nullptr, nullptr);
+    detail::WaitAllSubmitted(s);
+    RGPU_INFO("In the background: the game waits");
+    do {
+      std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    } while (!ready());
+    recreate = true;
+  }
+  if (!made_for)
+    made_for = window;
+  if (!recreate && window == made_for)
+    return;
+  made_for = window;
+  if (s.list_open)
+    detail::SubmitAndAdvance(s, nullptr, nullptr);
+  detail::WaitAllSubmitted(s);
+  banjo::renut_gpu::record::Drain();
+  s.swap_framebuffers.clear();
+  s.swap_chain.reset();
+  s.swap_chain = s.queue->createSwapChain(
+      plume::RenderSwapChainDesc(window, kPresentFormat, kFramesInFlight + 1, false, kFramesInFlight));
+  s.swap_chain->setVsyncEnabled(REXCVAR_GET(renut_vsync));
+  const bool ok = s.swap_chain->resize() && detail::BuildSwapChainTargets(s);
+  RGPU_INFO("Swap chain made again on a new surface of {}x{}{}", w, h, ok ? "" : " (failed)");
+}
+#endif
 
 REXCVAR_DEFINE_BOOL(pes18_present_stretch, false, "PES18/Graphics",
                     "The game's 16:9 picture stretched to the whole output (phones are 19:9 to 21:9), nothing trimmed and no "
@@ -686,7 +733,7 @@ struct FrameCapture {
 FrameCapture g_capture;
 
 // The present pipeline's format (kSwapChainFormat in video.cpp).
-constexpr plume::RenderFormat kCaptureFormat = plume::RenderFormat::B8G8R8A8_UNORM;
+constexpr plume::RenderFormat kCaptureFormat = kPresentFormat;
 
 bool CaptureFrameLocked(VideoState &s, const PresentImage &image, rex::ui::RawImage &out) {
   const uint32_t w = image.source_width ? image.source_width : image.width;
@@ -1129,6 +1176,9 @@ void PresentLocked(VideoState &s, const PresentImage *image, uint64_t swap = 0) 
   PresentImage diag_image;
   if (image && DiagTextureImageLocked(diag_image))
     image = &diag_image;
+#if defined(__ANDROID__)
+  WaitForAndroidWindow(s);
+#endif
   ApplyVsync(s);
   if (s.swap_chain->needsResize() || s.resize_requested.exchange(false, std::memory_order_acq_rel))
     RebuildSwapChain(s);

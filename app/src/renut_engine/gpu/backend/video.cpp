@@ -238,7 +238,7 @@ namespace {
 // ssasr-nx (2026-12-01): a slot's query size noted as its descriptor is written (defined below).
 void NoteTextureSlotDims(VideoState &s, uint32_t slot, plume::RenderTexture *texture, plume::RenderTextureView *view);
 
-constexpr plume::RenderFormat kSwapChainFormat = plume::RenderFormat::B8G8R8A8_UNORM;
+constexpr plume::RenderFormat kSwapChainFormat = kPresentFormat;
 
 bool BuildUtilityLayout(VideoState &s) {
   plume::RenderDescriptorSetBuilder textures;

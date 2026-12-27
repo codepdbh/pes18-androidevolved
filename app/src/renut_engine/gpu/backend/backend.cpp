@@ -268,13 +268,19 @@ void EnableVulkanDebugLayers() {
 #if defined(__ANDROID__)
 // El driver elegido en el lanzador (android_gpu_driver_dir / _name); vacio: el del sistema. Un driver propio que no
 // abre no se cambia en silencio por el del sistema: se avisa en el registro y se sigue con el del telefono.
+const char *LoaderError() {
+  const char *error = dlerror();
+  return error ? error : "sin mensaje del cargador";
+}
 void OpenAndroidDriver() {
   void *handle = rex_android_open_vulkan(
       rex::cvar::GetFlagByName("android_native_lib_dir").c_str(), rex::cvar::GetFlagByName("android_tmp_dir").c_str(),
       rex::cvar::GetFlagByName("android_gpu_driver_dir").c_str(), rex::cvar::GetFlagByName("android_gpu_driver_name").c_str());
   const std::string name = rex::cvar::GetFlagByName("android_gpu_driver_name");
   if (!handle && !name.empty()) {
-    RGPU_ERROR("[driver] {} no se pudo abrir: se usa el driver del sistema", name);
+    RGPU_ERROR("[driver] {} no se pudo abrir ({}, ganchos en {}, {}): se usa el driver del sistema", name,
+               rex::cvar::GetFlagByName("android_gpu_driver_dir"), rex::cvar::GetFlagByName("android_native_lib_dir"),
+               LoaderError());
     handle = rex_android_open_vulkan("", "", "", "");
   } else {
     RGPU_INFO("[driver] {}", name.empty() ? "del sistema" : name);

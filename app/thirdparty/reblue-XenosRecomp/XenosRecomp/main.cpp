@@ -7,6 +7,7 @@
 #include "banjo_pred_select.h"
 #include "banjo_bool_spec.h"
 #include <atomic>
+#include <unordered_map>
 #include <cstdlib>  // port 194: getenv
 // banjo-nx: rewritten shaders (BANJO_HLSL_OVERRIDE) that fell back to their own text.
 static std::atomic<size_t> banjoOverrideFallbacks{0};
@@ -64,6 +65,54 @@ struct ShaderFailure
 
 static std::mutex g_failureMutex;
 static std::vector<ShaderFailure> g_failures;
+
+#ifdef RENUT_RECOMP
+// Android (RENUT_RECOMP_ANDROID, tools/android/shader_cache.sh): each texture fetch says which fetch constant it reads, so
+// that shader_common.h can fold its sign, gamma and exponent code with the pipeline's constant 926, and the 2D ones whose
+// texel offset is 0 take the forms without a size query.
+static void AndroidFetches(std::string& text)
+{
+    std::unordered_map<std::string, uint32_t> registers;  // sampler name -> fetch constant
+    std::string result;
+    result.reserve(text.size() + 4096);
+    size_t start = 0;
+    bool body = false;
+    while (start < text.size())
+    {
+        size_t end = text.find('\n', start);
+        end = end == std::string::npos ? text.size() : end + 1;
+        std::string line = text.substr(start, end - start);
+        start = end;
+
+        constexpr std::string_view kDefine = "#define ", kSlot = "_Texture2DDescriptorIndex RENUT_SHARED_UINT(";
+        if (const size_t slot = line.find(kSlot); line.rfind(kDefine, 0) == 0 && slot != std::string::npos)
+            registers.emplace(line.substr(kDefine.size(), slot - kDefine.size()), std::strtoul(line.c_str() + slot + kSlot.size(), nullptr, 10) / 4);
+        body = body || line.rfind("void main(", 0) == 0;
+        const size_t fetch = body ? line.find("tfetch") : std::string::npos;
+        if (fetch != std::string::npos && line.find("tfetch", fetch + 1) == std::string::npos)
+        {
+            const size_t open = line.find('(', fetch);
+            const size_t name = open == std::string::npos ? open : line.find("_Texture", open);
+            if (name != std::string::npos)
+            {
+                if (const auto found = registers.find(line.substr(open + 1, name - open - 1)); found != registers.end())
+                {
+                    constexpr std::string_view kNoOffset = ", float2(0, 0)";
+                    const size_t offset = line.find(kNoOffset, name);
+                    if (offset != std::string::npos && line.compare(fetch, 8, "tfetch2D") == 0 && line.compare(fetch, 12, "tfetch2DGrad") != 0)
+                    {
+                        line.erase(offset, kNoOffset.size());
+                        line.insert(fetch + 8, "Z");
+                    }
+                    line.insert(line.find_first_not_of(" \t"), fmt::format("renutFetchConstant = {}u; ", found->second));
+                }
+            }
+        }
+        result += line;
+    }
+    text = std::move(result);
+}
+#endif
 
 int main(int argc, char** argv)
 {
@@ -327,7 +376,7 @@ int main(int argc, char** argv)
                 // banjo-nx (package 27): the first of the two runs around tools/renut_early_alpha.py only dumps the
                 // pixel shaders (BANJO_HLSL_DUMP_ONLY): no compile, and its cache file is thrown away.
                 const bool dumpOnly = std::getenv("BANJO_HLSL_DUMP_ONLY") != nullptr;
-                if (!hlslDumpDir.empty() && (recompiler.isPixelShader || !dumpOnly))
+                if (!hlslDumpDir.empty() && (recompiler.isPixelShader || !dumpOnly || std::getenv("BANJO_HLSL_DUMP_VERTEX") != nullptr))
                 {
                     auto path = std::filesystem::path(hlslDumpDir) /
                         (shader.sourceName.empty()
@@ -375,6 +424,11 @@ int main(int argc, char** argv)
                 thread_local DxcCompiler dxcCompiler;
 
 #ifdef RENUT_RECOMP
+                if (std::getenv("RENUT_RECOMP_ANDROID") != nullptr)
+                {
+                    AndroidFetches(recompiler.out);
+                    AndroidFetches(originalHlsl);
+                }
                 if (dekoOnly)  // dmc_devil-nx: the deko3d SPIR-V alone, as the BANJO_DEKO3D_SPIRV_DIR block below makes it
                 {
                     const std::string stem = fmt::format("{}_{:016X}", recompiler.isPixelShader ? "ps" : "vs", hash);

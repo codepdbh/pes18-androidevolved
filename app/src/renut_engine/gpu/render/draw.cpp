@@ -12859,6 +12859,18 @@ const std::vector<EarlyDepthShader> &EarlyDepthShaders() {
 // three times through fetch constant 16, which no pixel shader of theirs samples.
 [[gnu::always_inline]] inline u32 SasrtPlainFetchMask(const SharedConstants &sc, const ShaderCacheEntry *ps_entry,
                                                       const ShaderCacheEntry *vs_entry = nullptr) {
+#if defined(__ANDROID__)
+  // The Vulkan words (shader_common.h renutSigns): biased, gamma and exponent are bits 13-25 of the texture word. The
+  // SPIR-V of tools/android/shader_cache.sh folds a fetch's block with the bit; it has no use for bit 31.
+  if (!ps_entry || !sasrt::gpu_round::On(sasrt::gpu_round::kPlainFetches))
+    return 0;
+  u32 plain = 0;
+  for (u32 bits = ps_entry->textureFetchMask & 0x7FFFFFFFu; bits; bits &= bits - 1) {
+    const u32 r = u32(std::countr_zero(bits));
+    plain |= u32(((sc.texture_indices[0][r] | sc.texture_indices[1][r] | sc.texture_indices[2][r]) & 0x03FFE000u) == 0) << r;
+  }
+  return plain;
+#endif
   if (!ps_entry || !IsDeko3DSw())
     return 0;
   const bool plain_on = sasrt::gpu_round::On(sasrt::gpu_round::kPlainFetches);

@@ -212,7 +212,7 @@ extern "C" __attribute__((visibility("hidden"))) uint64_t rex_targets[2048];
 #define REX_CALL_INDIRECT_FUNC_AT_NC(function, site, x) REX_CALL_INDIRECT_FUNC(x)  // game-code idea 63: no cache
 #endif  // REX_INDIRECT_SHARED
 #define REX_PROMOTED_CALL(target, function) ((void)0)
-#elif defined(__SWITCH__) || defined(REX_INDIRECT_CENSUS_OFF)
+#elif defined(__SWITCH__) || defined(__ANDROID__) || defined(REX_INDIRECT_CENSUS_OFF)
 #define REX_CALL_INDIRECT_FUNC_AT(function, site, x) REX_CALL_INDIRECT_FUNC(x)
 #define REX_PROMOTED_CALL(target, function) ((void)0)
 #define REX_CALL_INDIRECT_FUNC_AT_NC(function, site, x) REX_CALL_INDIRECT_FUNC(x)

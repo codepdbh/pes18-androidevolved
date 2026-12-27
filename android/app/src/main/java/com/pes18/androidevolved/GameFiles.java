@@ -92,6 +92,13 @@ final class GameFiles {
         out.sort(Comparator.comparing(m -> m.name));
         return out;
     }
+    /** Si el juego vera ese archivo: en un mod encendido, suelto en la carpeta de mods o entre los datos. */
+    static boolean hasArchive(Context c, String file) {
+        File root = modsFolder(c), data = dataRoot(c); Set<String> off = modsOff(c);
+        if (new File(root, file).isFile() || data != null && new File(data, file).isFile()) return true;
+        for (Mod m : mods(c)) if (!off.contains(m.name) && new File(new File(root, m.name), file).isFile()) return true;
+        return false;
+    }
     static Set<String> modsOff(Context c) { return new HashSet<>(GameOptions.prefs(c).getStringSet("mods_off", Collections.emptySet())); }
     static void setModOn(Context c, String name, boolean on) {
         Set<String> off = modsOff(c);

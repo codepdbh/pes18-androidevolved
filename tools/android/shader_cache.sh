@@ -20,6 +20,7 @@ if [ ! -e "$CACHE/dump.ok" ]; then
   [ -e out/renut_image.bin ] && python3 tools/renut_shader_dump.py --image out/renut_image.bin --out "$DUMP"
   python3 tools/pes18_cpk_shaders.py --game "$GAME" --out "$DUMP"
   python3 tools/pes18_crilayla_shaders.py --game "$GAME" --out "$DUMP"
+  python3 tools/pes18_wesys_shaders.py --game "$GAME" --out "$DUMP" --packed
   touch "$CACHE/dump.ok"
 fi
 echo "contenedores: $(ls "$DUMP"/*.bin | wc -l)"
@@ -32,10 +33,14 @@ export LD_LIBRARY_PATH="$PWD/$XR/thirdparty/dxc-bin/lib/x64:${LD_LIBRARY_PATH:-}
 
 # Copias de alfa temprana (tools/renut_early_alpha.py): dos pasadas del traductor, como en app/src/renut_engine/gpu/gpu.cmake.
 HLSL="$CACHE/early_alpha_hlsl"
+# La cabecera comun con las formas para GPU de movil (RENUT_ANDROID).
+COMMON="$CACHE/shader_common.h"
+{ echo '#define RENUT_ANDROID 1'; cat "$XR/XenosRecomp/shader_common.h"; } > "$COMMON"
+export RENUT_RECOMP_ANDROID=1
 rm -rf "$HLSL"; mkdir -p "$HLSL"
-BANJO_HLSL_DUMP_ONLY=1 "$RECOMP" "$DUMP" "$CACHE/pass1.cpp" "$XR/XenosRecomp/shader_common.h" "$HLSL"
+BANJO_HLSL_DUMP_ONLY=1 "$RECOMP" "$DUMP" "$CACHE/pass1.cpp" "$COMMON" "$HLSL"
 python3 tools/renut_early_alpha.py "$HLSL"
-BANJO_HLSL_OVERRIDE="$HLSL" "$RECOMP" "$DUMP" "$CACHE/shader_cache.cpp" "$XR/XenosRecomp/shader_common.h"
+BANJO_HLSL_OVERRIDE="$HLSL" "$RECOMP" "$DUMP" "$CACHE/shader_cache.cpp" "$COMMON"
 # El clang del NDK r28 no tiene #embed: los datos entran con .incbin.
 python3 - "$CACHE/shader_cache.cpp" <<'PY'
 import re, sys

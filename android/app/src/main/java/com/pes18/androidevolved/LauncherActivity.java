@@ -203,6 +203,9 @@ public final class LauncherActivity extends Activity {
             org.json.JSONObject j = new org.json.JSONObject(json); ok = j.optBoolean("loaded") && j.optInt("device") == 0;
             text = ok ? j.optString("gpu") + "\nVulkan " + j.optString("vulkan") + "\n" + j.optString("driver").trim() + "\n\nEl driver funciona."
                     : "El driver «" + GpuDrivers.describe(this) + "» no funciona en este teléfono: " + j.optString("error", "no pudo crear el dispositivo") + ".";
+            if (ok && !j.optBoolean("descriptorIndexing")) {
+                text += "\n\nPero le falta «descriptor indexing», que el juego necesita: lo más probable es que no arranque."; show = true;
+            }
         } catch (org.json.JSONException e) { text = "No se pudo leer el resultado."; }
         if (!ok && GpuDrivers.active(this) != null) {      // con el del telefono siempre se puede arrancar
             GpuDrivers.select(this, GpuDrivers.SYSTEM); text += "\n\nSe usará el driver del teléfono."; show = true;

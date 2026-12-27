@@ -15,6 +15,13 @@
 
 namespace renut::gpu {
 
+// The swap chain's format, and the one of every pipeline that draws on it. Android surfaces have no BGRA.
+#if defined(__ANDROID__)
+constexpr plume::RenderFormat kPresentFormat = plume::RenderFormat::R8G8B8A8_UNORM;
+#else
+constexpr plume::RenderFormat kPresentFormat = plume::RenderFormat::B8G8R8A8_UNORM;
+#endif
+
 // banjo-nx (2026-10-17): Deko3D, plume's deko3d back end on the Switch (docs/deko3d-renderer.md).
 enum class Backend { D3D12, Vulkan, Deko3D };
 

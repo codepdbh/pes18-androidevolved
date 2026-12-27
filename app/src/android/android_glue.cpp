@@ -2,6 +2,7 @@
 // Adaptado de nfsmw-android (codepdbh).
 #include <jni.h>
 
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -13,6 +14,10 @@
 #include <rex/input/sdl/sdl_input_driver.h>
 
 #include "renut_engine/perf/frame_stats.h"
+
+namespace renut::gpu {
+extern std::atomic<bool> g_android_paused;  // gpu/backend/present.cpp
+}
 
 namespace {
 
@@ -57,6 +62,11 @@ extern "C" JNIEXPORT void JNICALL Java_com_pes18_androidevolved_NativeBridge_set
 extern "C" JNIEXPORT jboolean JNICALL Java_com_pes18_androidevolved_NativeBridge_setOption(JNIEnv *env, jclass, jstring name,
                                                                                  jstring value) {
   return rex::cvar::SetFlagByName(Text(env, name), Text(env, value)) ? JNI_TRUE : JNI_FALSE;
+}
+
+// En segundo plano el juego se detiene (WaitForAndroidWindow, present.cpp).
+extern "C" JNIEXPORT void JNICALL Java_com_pes18_androidevolved_NativeBridge_setPaused(JNIEnv *, jclass, jboolean paused) {
+  renut::gpu::g_android_paused.store(paused == JNI_TRUE, std::memory_order_release);
 }
 
 // Los FPS del juego (un fotograma por D3DDevice_Swap), para el contador de la Activity.

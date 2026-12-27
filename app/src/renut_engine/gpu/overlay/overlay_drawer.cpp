@@ -115,7 +115,7 @@ std::unique_ptr<plume::RenderPipeline> CreateOverlayPipeline(plume::RenderDevice
   desc.primitiveTopology = topology;
   desc.cullMode = plume::RenderCullMode::NONE;
   desc.renderTargetCount = 1;
-  desc.renderTargetFormat[0] = plume::RenderFormat::B8G8R8A8_UNORM;
+  desc.renderTargetFormat[0] = kPresentFormat;
   desc.renderTargetBlend[0] = plume::RenderBlendDesc::AlphaBlend();
   desc.depthTargetFormat = plume::RenderFormat::UNKNOWN;
   desc.inputSlots = &kVertexSlot;

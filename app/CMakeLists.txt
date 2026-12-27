@@ -1851,6 +1851,16 @@ if(ANDROID)
     target_link_options(pes18_probe PRIVATE "-Wl,-z,max-page-size=16384")
     add_dependencies(renut pes18_probe)
 
+    # Las llamadas entre funciones del juego, directas (sin la tabla PLT que pide una biblioteca compartida).
+    target_link_options(renut PRIVATE -Wl,-Bsymbolic-functions)
+    # El codigo del juego sin puntero de marco ni guardas de pila: el NDK pone los dos.
+    foreach(_android_target renut_recomp ${_renut_module_targets})
+        if(TARGET ${_android_target})
+            target_compile_options(${_android_target} PRIVATE -fomit-frame-pointer -fno-stack-protector)
+        endif()
+    endforeach()
+    set_property(SOURCE ${BANJO_HOT_SOURCES} APPEND PROPERTY COMPILE_OPTIONS -fomit-frame-pointer -fno-stack-protector)
+
     # ThinLTO del juego y de la app (las funciones del juego se incluyen unas en otras entre archivos).
     option(RENUT_ANDROID_LTO "ThinLTO del codigo del juego y de la app (Android)" OFF)
     if(RENUT_ANDROID_LTO)

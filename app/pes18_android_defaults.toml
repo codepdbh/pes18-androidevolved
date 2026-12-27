@@ -28,3 +28,10 @@ pes18_extra_players_sides = ""
 frame_cap = "60"
 input_xbox_layout = true
 renut_lsfg_mode = 0
+# Con un fotograma de adelanto, los vertices que cambian en cada fotograma se copian al encolar (sin ellas, mallas rotas).
+sasrt_renut_kick_stream_copies = true
+# La mitad de memoria y de ancho de banda en los destinos HDR.
+renut_format_7e3_rg11b10 = true
+pes18_host_mips_off_classes = 15
+# Los botones de Xbox en los textos del juego, como en los botones tactiles y en los mandos de Android.
+pes18_switch_prompts = false

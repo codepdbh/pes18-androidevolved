@@ -296,6 +296,20 @@ struct RenutUboShared { uint4 v[RENUT_SHARED_VECTORS]; };
 
 [[vk::constant_id(0)]] const uint g_SpecConstants = 0;
 
+#if defined(RENUT_RECOMP) && defined(RENUT_ANDROID)
+// Android (tools/android/shader_cache.sh puts RENUT_ANDROID ahead of this file): what the deko3d GLSL passes fold on the
+// console, folded here by the driver when it builds the pipeline. The values are the pipeline key's (render/pipeline.cpp);
+// 0 is "not known": read at run time, as without them.
+// 903: the alpha test's function + 1. With "always" no shader has a discard, so the depth test runs before it.
+// 904: the patch kind + 1 (1: not a tessellated draw).
+// 926: bit r for each fetch constant r whose words ask for no sign, gamma, exponent or integer range.
+[[vk::constant_id(903)]] const uint g_androidAlphaFunc = 0;
+[[vk::constant_id(904)]] const uint g_androidPatchKind = 0;
+[[vk::constant_id(926)]] const uint g_androidPlainFetches = 0;
+// The fetch constant of the fetch that follows (main.cpp AndroidFetches writes it before each one); 31 is never plain.
+static uint renutFetchConstant = 31u;
+#endif
+
 #define g_SpecConstants() g_SpecConstants
 
 #else
@@ -460,6 +474,10 @@ float4 renutSigns(float4 value, uint resourceDescriptorIndex, uint samplerDescri
 #else
     const uint flags = resourceDescriptorIndex;
 #endif
+#if defined(RENUT_ANDROID)
+    if (renutFetchConstant < 31u && ((g_androidPlainFetches >> renutFetchConstant) & 1u) != 0u)
+        return value;
+#endif
     const uint gamma = (flags >> 16) & 15u;
     const uint biased = (flags >> 13) & 7u;
     const int exponent = int(resourceDescriptorIndex << 6) >> 26;
@@ -523,6 +541,15 @@ float4 tfetch2D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float
     return renutSigns(getTexture2D(resourceDescriptorIndex).Sample(g_SamplerDescriptorHeap[RENUT_SAMPLER_INDEX(samplerDescriptorIndex)],
         texCoord + offset / getTexture2DSize(resourceDescriptorIndex)), resourceDescriptorIndex, samplerDescriptorIndex);
 }
+
+#if defined(RENUT_ANDROID)
+// Fetches without a texel offset (main.cpp AndroidFetches renames them): no size query.
+#define RENUT_FETCH2D g_Texture2DDescriptorHeap[renutDescriptor(t)]
+#define RENUT_FETCH_SAMPLER g_SamplerDescriptorHeap[RENUT_SAMPLER_INDEX(s)]
+float4 tfetch2DZ(uint t, uint s, float2 uv) { return renutSigns(RENUT_FETCH2D.Sample(RENUT_FETCH_SAMPLER, uv), t, s); }
+float4 tfetch2DZLevel(uint t, uint s, float2 uv, float lod) { return renutSigns(RENUT_FETCH2D.SampleLevel(RENUT_FETCH_SAMPLER, uv, lod), t, s); }
+float4 tfetch2DZBias(uint t, uint s, float2 uv, float bias) { return renutSigns(RENUT_FETCH2D.SampleBias(RENUT_FETCH_SAMPLER, uv, bias), t, s); }
+#endif
 
 float2 getWeights2D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
 {
@@ -1021,7 +1048,9 @@ float renutRoundMantissa(float value)
 // product and dot: uam compiles every float multiply with Maxwell's FMZ mode (uam patch 14), the rule at no cost.
 // Elsewhere (Vulkan's SPIR-V, D3D12's DXIL: no such mode), and with RENUT_XENOS_MUL_SELECT (RENUT_RECOMP_XENOS_MUL=select),
 // a compare and a select: each product's lanes where either operand is 0 are 0.
-#if defined(BANJO_DEKO3D) && !defined(RENUT_XENOS_MUL_SELECT)
+// Android takes the plain products too: the compare and select are most of a shader's arithmetic on a phone's GPU, and the
+// translator already clamps what could be infinite (RCP, RSQ, LOG).
+#if (defined(BANJO_DEKO3D) || defined(RENUT_ANDROID)) && !defined(RENUT_XENOS_MUL_SELECT)
 #define renutXMul(a, b) ((a) * (b))
 #define renutXDot(a, b) dot(a, b)
 #else
@@ -1163,6 +1192,12 @@ void alphaTest(float alpha, uint func, float reference)
 #if RENUT_ALPHA_TEST_UNORM8
     alpha = round(alpha * 255.0);
     reference = round(reference * 255.0);
+#endif
+#if defined(RENUT_ANDROID) && defined(__spirv__)
+    if (g_androidAlphaFunc == 8u)
+        return;
+    if (g_androidAlphaFunc != 0u)
+        func = g_androidAlphaFunc - 1u;
 #endif
     const bool pass = select(func == 0u, false,
                       select(func == 1u, alpha < reference,
@@ -1502,6 +1537,10 @@ void renutVertexRegisters(uint vertexId, uint instanceId, uint4 tessellation, ou
 {
     r0 = float4(vertexId + tessellation.w, 0.0, 0.0, 0.0);
     r1 = 0.0;
+#if defined(RENUT_ANDROID) && defined(__spirv__)
+    if (g_androidPatchKind == 1u)
+        return;
+#endif
     if (tessellation.x == 0u)
         return;
 
