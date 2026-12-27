@@ -1,0 +1,24 @@
+# PES18-NX: named functions and function boundaries of PES 2018, each with its evidence (docs/pes18-ultimate-notes.md,
+# "Code generation"). Boundaries found by the analysis tools are in overrides.toml.
+[functions]
+# First codegen (2026-12-11): nine "target not in any function", each a function reached only by a tail jump (`b`),
+# starting right after its neighbour's terminator (tools/ppc_dis.py on out/renut_image.bin):
+#   0x833705C8 from 0x83370BAC: after `b 0x8337057C`; `lis r10,0xCCCC; mr r8,r3; li r11,9; li r6,10` (a /10 loop).
+#   0x83A63FA0 from 0x83A64070, 0x83A63DF0 from 0x83A63EA0: each after an `addi r3,r3,-260; b` thunk; a 32-pair copy
+#     loop (`li r10,32; lwzx ...; addic. r10,r10,-1`).
+#   0x836ACB50 from 0x836A9798: after `b 0x836B7DC0`; reads a global flag word and returns 0x80000002 when clear.
+#   0x83C78078 from 0x83A3F9AC: after `b 0x8356AA58`; swaps r4 / r5 and tail-calls 0x8356AA60 through this+8.
+#   0x83301708 from 0x83357964: after `b 0x833016D4`; copies four doublewords from r4 to r3.
+#   0x82552E50 from 0x82592000: after `li r5,8; b 0x8329EC30`; rounds a size up to 4096.
+#   0x83353368 from 0x83352884: after `li r4,33; b 0x833521E0`; tests a halfword id against constants (also in the
+#     reference's fixbounds list, size 0x64: pes2018-recomp config/PES.toml).
+#   0x83BF60D0 from 0x83BF3460: one of a row of `lwz r3,12(r3); b <target>` thunks.
+"0x833705C8" = { }
+"0x83A63FA0" = { }
+"0x836ACB50" = { }
+"0x83A63DF0" = { }
+"0x83C78078" = { }
+"0x83301708" = { }
+"0x82552E50" = { }
+"0x83353368" = { }
+"0x83BF60D0" = { }

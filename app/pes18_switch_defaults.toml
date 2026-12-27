@@ -1,0 +1,135 @@
+# PES 2018 for the Switch (PES18-NX): the fixed settings, compiled into the NRO (app/CMakeLists.txt, src/renut_app.h
+# BuiltInConfig) and applied before the SD card's pes18.toml, which holds the player's options (app/pes18_switch.toml).
+# Conservative: everything not named here is the base's own default. A key goes in here only with this game's own
+# evidence (docs/pes18-ultimate-notes.md, docs/pes18-near-exact.md).
+
+# The renderer: Renut on deko3d (the base's Switch renderer); no emulated GPU plugin.
+gpu_plugin = ""
+masseffect_renderer_native = false
+banjo_renderer = "renut"
+renut_gpu_backend = "deko3d"
+
+# The player build: no log file, no profilers, no on-screen counters (rex_crash.log and rex_stderr.log stay).
+log_level = "off"
+log_file_writer = false
+banjo_show_profiler = false
+banjo_show_fps = false
+banjo_stall_watch_seconds = 0
+switch_profile_stacks = false
+banjo_cpu_profiler = false
+switch_perf_count_calls = false
+switch_software_keyboard = true
+
+# PES 2018 (2026-12-12, PC runs menu2 / menu3dbg / menu4delay): the deferred XAM calls (the device selector) complete
+# 100 ms later, Xenia's old value. With the base's 0 the "Select a Storage Device" OK stopped the game 17 ms after
+# XamShowDeviceSelectorUI completed: a method read the request block (0x40E6FB10, its device ID at +8 and overlapped at
+# +12) as an object and called through a heap word ("Call to invalid or unregistered function at guest address
+# 0x40745308"). With 100 the game goes on to save its system data. The console's own dialog takes far longer.
+kernel_deferred_overlapped_delay_ms = 100
+
+# MSAA: the base's 1 (off). The game's own sample count changes the picture: the user's decision.
+msaa_level = 1
+
+# The guard and verify keys off in a player build (the in-place NRO has no guard forms anyway).
+banjo_hot_guard_calls = 0
+banjo_hot_guard_period = 0
+
+# Late vertex reads one frame ahead (2026-12-18, the user's lineup and team-select screenshots): with rr6_frames_ahead 1
+# the game rewrites its dynamic vertex data (the lineup's full-screen copy triangle, UI quads) for the next frame while
+# the render thread still converts this frame's. RenderDoc on the PC (out/pc_runs/lineup_rdc, capture 07): the
+# player-swap frame's copy pass drew with the next draw's (-2..2) triangle instead of its own, the "torn" players. The
+# base's fix copies a kick's dynamic streams on the game thread before it can write the next frame (exact).
+sasrt_renut_kick_stream_copies = true
+
+# PES18-NX (2026-12-19): team select's one-frame faults (the AWAY header lost, the HOME stat bars in the next bar's
+# colours, a white unclipped shape) happen only with the game a frame ahead of the render thread, and no copy of the
+# late data removed them (vertex fills, indices, small textures tried). Frames ahead 0 while no scene is drawn (no
+# 1280x832 depth target for 30 frames: the menus, team select), frames ahead 1 from the first scene frame (play,
+# replays, set pieces). PC: 0 faults of that kind in 1400 frames of the scroll (out/pc_runs/tsv_m03), the flip at the
+# kick-off seen in the log. The console's menu frame rate with it: to measure with the next Switch build.
+pes18_menu_frames_ahead0 = true
+
+# PES18-NX (2026-12-19, the user): native fidelity. SMAA never runs (no "after" pixel shader: 0 frames), frame
+# generation stays off (renut_lsfg_mode 0, the key's default) and out of the in-game menu; its base code stays as the
+# base has it, so later syncs stay clean.
+# 2026-12-20: PES's own final composite (the tonemap BE2F7EB3 into the 1280x832 target the HUD is drawn over), so the
+# internal resolution (banjo_renut_render_height_docked below 1080, the menu's 900 / 972 rows, the optional replay height)
+# really applies; anti-aliasing stays off in both modes (no SMAA or FXAA pass runs; the menu's AA rows can still pick one).
+banjo_renut_smaa_after_ps = "BE2F7EB33377CBFC"
+renut_aa_docked = "Off"
+renut_aa_handheld = "Off"
+# 2026-12-23 (the user: 720 lines in replays and cut scenes only, open play sharp; dynamic resolution an option of the + / -
+# menu, never under 720): the replays, celebrations and the scenes the game itself runs at 30 fps at 720 lines docked, a
+# change made at a camera cut. Dynamic resolution (off; the docked row is back): 720 / 900 / 1080, one middle step (three
+# heights keep their targets; with four each step up cost 36-59 ms), down after one or two long frames.
+pes18_replay_render_height_docked = 720
+menu_hidden_rows = "banjo_renut_dynamic_resolution_handheld,input_xbox_layout"
+banjo_renut_dynamic_docked_low = 720
+banjo_renut_dynamic_docked_high = 1080
+banjo_renut_dynamic_steps = 1
+banjo_renut_dynamic_gpu_ms = 14.5
+banjo_renut_dynamic_down_s = 0.5
+banjo_renut_dynamic_down_to_room = true
+banjo_renut_dynamic_average_weight = 0.5
+banjo_renut_dynamic_up_s = 2.0
+renut_dynamic_cpu_side = 0
+# PES18-NX (2026-12-20, Phase 12 P2, out/hw/audit1 + audit2): a fetch's texel step size at a scaled texture's size made on
+# the CPU where it is fixed (constants 1401 / 1402 / 1404). Exact (same pixels). Kick-off bench, docked 1080, stock clocks,
+# in-run A/B 332 over 7 cycles: GPU -0.33 ms a frame (17.6 against 17.9-18.1), render thread unchanged.
+ssasr_gpu_texel_step_size = true
+
+# PES18-NX (2026-12-20, Phase 12 GPU levers; docs/pes18-bottleneck-report.md, V1 / V2): the 7e3 HDR target as 11:11:10
+# float (A/B 920: -2.5 ms GPU at the kick-off bench; a uniform 1/255 darkening, no tint) and the bloom / DOF / SSAO
+# buffers at the console's own 8 bits (A/B 921: -0.6 ms; same-pose captures as on against on).
+renut_format_7e3_rg11b10 = true
+renut_post_process_precision = "Game"
+# PES18-NX (2026-12-20, the user's choice: native 1080 with the host levels off where they only feed post-processing):
+# the crowd atlas, the RGBA8 1920x1080 post chain, the 1920x1080 HDR scene and the 960x540 chain are made without host mip
+# levels (bits 0-3; the kit / face composites and other destinations keep theirs). visA / visB (one match each): play
+# 55.5 -> 58.8 fps, GPU 16.05 -> 14.17 ms, replays 37.9 -> 29.1 ms; no artifacts seen in lines, kits, nets, boards, HUD.
+pes18_host_mips_off_classes = 15
+# 2026-12-23 (the user): open play at the highest of 810, 900 and 1080 lines the match holds at 60 fps, up to this height;
+# higher only at a camera cut (night rain costs 13-18 ms of GPU at 900 lines by the match, normal weather 13 at 1080).
+banjo_renut_render_height_docked = 1080
+# 2026-12-25 (the user): native 1080 docked, not a height chosen for the match.
+pes18_play_height_auto_docked = false
+banjo_renut_render_height_handheld = 720
+banjo_renut_dynamic_resolution_handheld = false
+banjo_renut_display_height_docked = 1080
+banjo_renut_dynamic_resolution_docked = false
+# PES18-NX (2026-12-22, eight local players): the input layer enumerates 8 controllers and Select Sides shows eight rows,
+# so users 5-8 choose their sides there (pes18_extra_players_sides, sides given without the screen, is off: with it the
+# rows of users 5-8 would open already on a side).
+pes18_local_players = 8
+pes18_extra_players_sides = ""
+# PES18-NX (2026-12-22, the user): the boot splash with the legal notice (app/src/pes18_boot_splash.h), 8 s over the loading; the
+# game's own opening waits for it.
+pes18_boot_splash = true
+# PES18-NX (2026-12-21): the frame cap at 60 by default; the menu's Frame rate row offers Game, 30, 60 and Off (2026-12-22:
+# 35-55 taken out, they do not divide 60 Hz). The match clock keeps 1x at 30 (8.9x a 10-minute match's clock, console).
+frame_cap = "60"
+# PES18-NX (2026-12-22, the choppy 30 fps): the limiter's release on the display's refresh (base: off; on in Katamari's
+# defaults) and the base's 30 fps cadence (port 697). Before, the 30 cap ran on its own 33.3 ms timer whose phase slid
+# against the panel, so some images stayed three refreshes. Console run pc30 (720p docked, cap 30): light 10 s windows
+# 97-100 % of images two refreshes apart (0 / 301 / 0 / 0); pc60: 584-601 of 601 one refresh apart in light play.
+# PES18-NX (2026-12-23, the user: the sound stutters now and then): CRI ADX2's sound threads (they start at 83B3A6D0,
+# 83B85E90, 83B94D88) above the game's other threads (0x3B, which take turns of 10 ms on cores 0-2). The mixer came late behind
+# the job workers and handed the output blocks of silence inside sound: 6.5 a minute in a match, 0.4-0.6 with this (console
+# runs s720, p720, n720; rex_profile.log's "silent gaps inside sound").
+switch_thread_priorities = "XT@83B=0x39"
+banjo_display_sync = true
+street12_present_two_refreshes = true
+# PES18-NX (2026-12-21): PLUS + MINUS together also opens the in-game settings menu (the base's second combo: a lone PLUS or
+# MINUS reaches the game 80 ms late, and while both are held neither reaches it, so Pause / Back do not fire).
+# The menus by letter (A confirms, B goes back), as the prompts show; a match goes by place (input_play_by_position).
+input_xbox_layout = false
+input_menu_combo_also = "PLUS+MINUS"
+# PES18-NX (2026-12-26, the controller guide): the players by console mode (docked or on a table No1-No8 are players 1-8; in handheld mode
+# the console is player 1 and No1-No7 are 2-8, so two controllers are never one player). The controller applet opens at Select Sides,
+# from the settings menu, and after the pause when every controller is gone; never by itself elsewhere, never from a button combination.
+input_switch_pairing_plan = true
+# PES18-NX (2026-12-21, the user: optional LSFG): frame generation's rows shown again, off by default (renut_lsfg_mode 0, the
+# base's). Its shader cache is the player's own, made by renut_nx_ultimate_installer from their Lossless.dll (LSFG 3.x, the
+# lsfg-vk / lsfg-deko3d lineage); read from sdmc:/config/lsfg/Cache/Deko3D first, then sdmc:/switch/pes18-nx/lsfg/Cache/.
+# Nothing of LSFG's is shipped with the port.
+renut_lsfg_mode = 0

@@ -1,0 +1,206 @@
+{
+ "title": "4A3007D3",
+ "media": "0304E06C",
+ "files": [
+  {
+   "path": "default.xex",
+   "size": 31674368,
+   "fingerprint": "1f3eaf48af2c9fddde963777f29b8ef8e64b4922037b56d111e21d287e523cbe"
+  },
+  {
+   "path": "dt00_x36.cpk",
+   "size": 11581824,
+   "fingerprint": "8753b18c528cda9d30cbb2103688fffe271a14fe630b418a41074a45837c9991"
+  },
+  {
+   "path": "dt10_x36.cpk",
+   "size": 1105920,
+   "fingerprint": "491d8374396921ea65c7165d5f25a26a06edc9a4483630a235bed9dc68df13f0"
+  },
+  {
+   "path": "dt11_x36.cpk",
+   "size": 179945660,
+   "fingerprint": "d648f29c4dbc65643a5897ae112f59a06c70fcb87ac0ac0a65b5a191df03b72c"
+  },
+  {
+   "path": "dt12_x36.cpk",
+   "size": 591418168,
+   "fingerprint": "03dc95bea59a3772c437cb31d75805aa0c496813de18c16bf0403f8e95788bda"
+  },
+  {
+   "path": "dt13_x36.cpk",
+   "size": 25397832,
+   "fingerprint": "eca62208f98751ae0ea9aa6869494e8e1bc6b4cea2c8d990d46d165f02f5f2cc"
+  },
+  {
+   "path": "dt15_x36.cpk",
+   "size": 148499140,
+   "fingerprint": "116f80ca47d9e6bc42c4cbe5d49ac135a8c0b9602183c0e45def96484433392d"
+  },
+  {
+   "path": "dt16_x36.cpk",
+   "size": 5007580,
+   "fingerprint": "d5f69b2ebc7d01dad9acf398a097e1e8b675a2e87783d2a6d7e480137da99d3f"
+  },
+  {
+   "path": "dt17_x36.cpk",
+   "size": 124013,
+   "fingerprint": "848ce12831da66cddfecd5f368067ddb26e547856b304e4ebe52136e3b82f23c"
+  },
+  {
+   "path": "dt18_x36.cpk",
+   "size": 13800088,
+   "fingerprint": "b88355c87ed00d36867382947a6fd009ef43c232be9da73256240fa5b729af10"
+  },
+  {
+   "path": "dt19_x36.cpk",
+   "size": 1258570,
+   "fingerprint": "5a11e9312669acb6be8312b301aa690e65dfc6e78f27d0936b7f1e41845b6e8c"
+  },
+  {
+   "path": "dt20_eng_x36.cpk",
+   "size": 436999,
+   "fingerprint": "ab0b2916764e1367e37b9a37fca1d58358c4c534bd025dba13df7ab5841194a6"
+  },
+  {
+   "path": "dt20_fra_x36.cpk",
+   "size": 449287,
+   "fingerprint": "65a9aded3d0949af8173857ef9133a556c163ec650cab6bfafbebffe093d6d86"
+  },
+  {
+   "path": "dt20_ger_x36.cpk",
+   "size": 463623,
+   "fingerprint": "c2eca59667052b180ee0adcc46d4f3387aeb43186ce18c3d339e31faa1a39e32"
+  },
+  {
+   "path": "dt20_ita_x36.cpk",
+   "size": 439047,
+   "fingerprint": "1a071852940be1a1de02929ec83cbdc842434b1c0352414eaeb4290824c5103d"
+  },
+  {
+   "path": "dt20_nld_x36.cpk",
+   "size": 451335,
+   "fingerprint": "476a39471aa8a6cc1f381dcda37775f4e8440afa8fd433d5af2880b1a08b026a"
+  },
+  {
+   "path": "dt20_rus_x36.cpk",
+   "size": 523015,
+   "fingerprint": "1a05bf0770c9b613288b177be16eeb56a707238a939a9c305663aa867a9251a6"
+  },
+  {
+   "path": "dt20_tur_x36.cpk",
+   "size": 453383,
+   "fingerprint": "d911b6dfcb00dbe60343c2503bfe8671558bf2d5b49f081515137511a341249e"
+  },
+  {
+   "path": "dt30_x36.cpk",
+   "size": 292232034,
+   "fingerprint": "0fc5275c60e7b5461c7b10cc83d74b30cf5cef850db31d33a1a9d5b0e0ebb953"
+  },
+  {
+   "path": "dt32_x36.cpk",
+   "size": 267567962,
+   "fingerprint": "99d33d1a75af83ce9a5a09fcd4ca41d95d53605ee0dedc713692dab377cb956a"
+  },
+  {
+   "path": "dt33_x36.cpk",
+   "size": 43335503,
+   "fingerprint": "92f879aabfd0acce7f73319983028673239ec9a61d73a98f25614de79a88fe64"
+  },
+  {
+   "path": "dt34_x36.cpk",
+   "size": 210993034,
+   "fingerprint": "e94f3056cbe11d5dc191fda8c859b34e39cb688e42e0ea5ee446a5b4f37d1f0d"
+  },
+  {
+   "path": "dt35_x36.cpk",
+   "size": 101075947,
+   "fingerprint": "e4e46005c9d4f8c398e858f20b49acdec7a98ce5299eed94d317424edd4f3f12"
+  },
+  {
+   "path": "dt36_x36.cpk",
+   "size": 1720875070,
+   "fingerprint": "51a6eb693ccf75a1c4361002bc9d4b874e3d375d93028fc45553994bf89af8d7"
+  },
+  {
+   "path": "dt40_all.cpk",
+   "size": 156810330,
+   "fingerprint": "9bca005694ac84810f05c5a8ea4fb9824bbf166ff9a9c6440e990d7911134e11"
+  },
+  {
+   "path": "dt41_eng_all.cpk",
+   "size": 564536076,
+   "fingerprint": "2488a48dfca4ebed444ca3dca4c6c270a00924f0ae994305f3e51f3f2a2e4b3a"
+  },
+  {
+   "path": "dt41_fra_all.cpk",
+   "size": 496582926,
+   "fingerprint": "32f18283db3885aeaa2c884437ddbf0c377c8979a40505c2931140ca97062ea8"
+  },
+  {
+   "path": "dt41_ger_all.cpk",
+   "size": 591688734,
+   "fingerprint": "0b130988ea1891e1c4ec3dc0cd5ede265d052fbe94240140e9af847deb9d419d"
+  },
+  {
+   "path": "dt41_ita_all.cpk",
+   "size": 517773328,
+   "fingerprint": "7149fd1daf880686d93a577c11e70f0d846de8d8cafc6c6eead878565a763e8d"
+  },
+  {
+   "path": "dt42_x36.cpk",
+   "size": 68122,
+   "fingerprint": "839315573ff886c6549562e34159466b309734dbd91e73f9f7ac50a0320a78d2"
+  },
+  {
+   "path": "dt43_eng_x36.cpk",
+   "size": 264302,
+   "fingerprint": "b8dfbaed65745ce21c3858d520fa5b5edd84784c145461eabdba951a6f86c070"
+  },
+  {
+   "path": "dt43_fra_x36.cpk",
+   "size": 258421,
+   "fingerprint": "50240dcbf102bb0efd86a2c33114bcc8b3abf0057012001d1e546f27d85d7a12"
+  },
+  {
+   "path": "dt43_ger_x36.cpk",
+   "size": 250393,
+   "fingerprint": "7f65272f745ef3cb9f319a7b56053d19daade4618ea57febe1a4ef9daf117671"
+  },
+  {
+   "path": "dt43_ita_x36.cpk",
+   "size": 246308,
+   "fingerprint": "3140d537aab58800f4536e53d09518196831764e2aa9bc080665b2ab9a85d83e"
+  },
+  {
+   "path": "dt44_all.cpk",
+   "size": 881862840,
+   "fingerprint": "dda227849454826ae8298e64c3f40cd8322086f02082d655a9ee7c78c5c1b5d8"
+  },
+  {
+   "path": "dt70_x36.cpk",
+   "size": 416431776,
+   "fingerprint": "52839ed03b2c755be28d4d040762a3eb949e05a6f88da0a4e2c34eead18bd745"
+  },
+  {
+   "path": "dt90_x36.cpk",
+   "size": 1819080,
+   "fingerprint": "b84825d2feb0a638878aa92c6b928a476d20b8aaef6558161ee532ce4bb39b59"
+  },
+  {
+   "path": "nxeart",
+   "size": 729088,
+   "fingerprint": "3ef8b848b51fd309487ee49ee53bd2e625316d44ebd42319dca639468a5df202"
+  },
+  {
+   "path": "Revision.txt",
+   "size": 54,
+   "fingerprint": "1ab25380eb6b9a7ec3991319eb0c7abd848fd6d2c803460e7b6628b6bb3b1c35"
+  },
+  {
+   "path": "su2008d200_00000000",
+   "size": 8421376,
+   "fingerprint": "b50f0ca4ea592124277ce92dd7b793955d5f1906eb14f27227c8133ae0354a23"
+  }
+ ]
+}

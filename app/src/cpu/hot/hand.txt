@@ -1,0 +1,14 @@
+# PES18-NX: guest functions with a HAND-WRITTEN native (app/src/cpu/hot/banjo_hand_natives.h, namespace
+# banjo::hand::n_<id>). tools/localize_native.py puts each in front of the generated copy of its function.
+#
+#   <address or generated name> [id=<namespace suffix>] [exact=<registers>]
+#
+# Empty: a hand-written native needs a console profile of this game (docs/optimising-functions.md). The natives in the
+# header are other games' (banjo-nx's, Beautiful Katamari's): none is listed here, so none is bound.
+#
+# 2026-12-13: the natives library (tools/natives_find.py out/renut_image.bin --xdk 21256: out/natives_found.csv), the
+# three whose code is already in banjo_hand_natives.h. Each runs only with its function in localized.txt (the copy it
+# stands in front of), verified by tools/run_pc_verify.ps1 (0 differences, counts showing it ran) before it stays.
+83299B50 id=827E7A40   # C runtime memset (natives_find "found": Beautiful Katamari 827E7A40, banjo-nx's native)
+8329A970 id=82C111C0 exact=r3   # C runtime memcpy (natives_find "found": Banjo-Kazooie: Nuts & Bolts 82C111C0)
+82425FE0 id=821FBC70 exact=r1,r3   # Direct3D state flush, dirty register words into packets (N&B 821FBC70)

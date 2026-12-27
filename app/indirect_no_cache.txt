@@ -1,0 +1,45 @@
+# PES18-NX (2026-12-12): from cg13_exh3 (gameplay).
+# renut-ultimate (game-code idea 72, tools/indirect_no_cache.py): the polymorphic indirect call sites of a PC
+# census (indirect_exh3.txt; at least 100000 calls, the busiest target under 0.5 of them): tools/indirect_calls.py writes them
+# without the one-entry site cache. <function> <site>  # calls, busiest target's share
+8331E760 0  # 6796328 calls, 24.0 %
+83496040 0  # 3401872 calls, 6.2 %
+83C49E50 0  # 2404026 calls, 29.5 %
+83BE9780 1  # 1826253 calls, 22.2 %
+82A34FA0 0  # 1422111 calls, 6.4 %
+82DD1D28 1  # 1328936 calls, 36.7 %
+83A2F1F8 4  # 1189166 calls, 23.3 %
+8241CA90 0  # 1150202 calls, 7.6 %
+83A5EA90 0  # 1092794 calls, 38.2 %
+82A45668 0  # 948642 calls, 0.4 %
+83A2F1F8 5  # 861982 calls, 16.1 %
+827F3528 0  # 796549 calls, 22.6 %
+83C49E50 1  # 731263 calls, 39.0 %
+83BA4770 0  # 702632 calls, 0.1 %
+825B4390 1000  # 646918 calls, 0.1 %
+832A48F0 0  # 639050 calls, 0.1 %
+83B3A760 2  # 616134 calls, 33.3 %
+8315A2D8 0  # 514215 calls, 19.8 %
+83609818 0  # 508507 calls, 2.6 %
+834B1420 1000  # 480828 calls, 2.8 %
+836246F8 0  # 443742 calls, 1.1 %
+831B9508 0  # 437779 calls, 3.0 %
+8334E8C8 0  # 403050 calls, 8.6 %
+83320128 0  # 286799 calls, 24.6 %
+834960E8 0  # 281200 calls, 10.5 %
+834D0ED8 0  # 278275 calls, 34.3 %
+83B95248 0  # 229426 calls, 25.0 %
+83646C30 1  # 216222 calls, 24.6 %
+834BC6E8 4  # 209883 calls, 31.5 %
+838E1C58 0  # 197220 calls, 40.0 %
+83BE1A18 0  # 172005 calls, 33.3 %
+825AA890 0  # 142146 calls, 6.0 %
+832A48F0 6  # 141729 calls, 0.4 %
+834BC078 1  # 135568 calls, 21.9 %
+8249A2D0 0  # 130725 calls, 28.7 %
+82AB2638 0  # 123395 calls, 3.4 %
+832A48F0 4  # 120723 calls, 0.7 %
+827F6020 0  # 111359 calls, 47.5 %
+834BC1D8 0  # 103146 calls, 11.4 %
+8280D6D0 0  # 102775 calls, 1.2 %
+82736078 1  # 101393 calls, 7.4 %

@@ -1,0 +1,66 @@
+:root { color-scheme: dark; --cyan: #00e5ff; --red: #e6274a; --night: #050b18; --ink: #0a1830; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; color: #e9f1fb; background: var(--night); }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+[hidden] { display: none !important; }
+
+/* A floodlit ground at night, drawn here: lamps, stands, halfway line, turf. */
+.stadium { position: fixed; inset: 0; z-index: -1; background:
+  radial-gradient(ellipse 34vw 26vh at 14% 0, #cfeaff66, transparent 70%), radial-gradient(ellipse 34vw 26vh at 86% 0, #cfeaff66, transparent 70%),
+  radial-gradient(circle at 10% 3%, #fff 0 3px, transparent 5px), radial-gradient(circle at 14% 2%, #fff 0 3px, transparent 5px), radial-gradient(circle at 18% 3%, #fff 0 3px, transparent 5px),
+  radial-gradient(circle at 82% 3%, #fff 0 3px, transparent 5px), radial-gradient(circle at 86% 2%, #fff 0 3px, transparent 5px), radial-gradient(circle at 90% 3%, #fff 0 3px, transparent 5px),
+  linear-gradient(90deg, transparent calc(50% - 1px), #dff6ff55 0 calc(50% + 1px), transparent 0) 0 100% / 100% 30vh no-repeat,
+  linear-gradient(100deg, #0b4a8a66, transparent 42% 58%, #8a0f3055) 0 100% / 100% 100% no-repeat,
+  repeating-linear-gradient(90deg, #0d3324 0 9vw, #0a2a1e 0 18vw) 0 100% / 100% 30vh no-repeat,
+  radial-gradient(circle, #ffffff1f 1px, transparent 1.6px) 0 0 / 11px 9px,
+  linear-gradient(#081428, #0b1c38 70%); }
+
+main { max-width: 780px; margin: 0 auto; padding: 2.25rem 1.1rem 3rem; }
+header { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1.75rem; }
+h1, h2, h3, .tabs b, button, .pick span { font-family: "Bahnschrift", "Roboto Condensed", "Arial Narrow", "Segoe UI", sans-serif; font-stretch: condensed; }
+h1 { margin: 0; font-size: clamp(2.6rem, 9vw, 4.25rem); line-height: .95; font-style: italic; font-weight: 700; }
+header p { margin: .3rem 0 0; color: var(--cyan); font-weight: 600; }
+
+.card { margin: 0 0 1.1rem; background: #f3f6fa; color: var(--ink); box-shadow: 0 10px 30px #0008; padding: 0 1.25rem 1.1rem; }
+.card h2 { margin: 0 -1.25rem 1rem; padding: .5rem 1.25rem; background: var(--cyan); color: #04233a; font-size: 1.2rem; font-weight: 700; clip-path: polygon(0 0, 100% 0, calc(100% - 1.1rem) 100%, 0 100%); }
+.card h2 em { font-size: .9rem; font-weight: 400; margin-left: .35rem; }
+.card p { margin: 0 0 .85rem; }
+.card h3 { margin: 1.1rem 0 .25rem; font-size: 1.05rem; }
+.plain { background: #0c1d3aee; color: #dce8f7; }
+.plain h2 { background: #17386b; color: #fff; }
+.plain ol { margin: 0; padding-left: 1.25rem; }
+.plain li { margin-bottom: .45rem; }
+.plain p:last-child { margin: 0; }
+
+.tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .7rem; }
+.tabs input { position: absolute; opacity: 0; }
+.tabs span { display: block; padding: .8rem 1rem; background: #fff; border: 2px solid #c6d2e0; cursor: pointer; }
+.tabs b { display: block; font-size: 1.15rem; }
+.tabs small { font-size: .9rem; color: #43546d; }
+.tabs input:checked + span { border-color: #0089a8; box-shadow: inset 6px 0 0 #0089a8; background: #e2fbff; }
+
+.row { display: flex; flex-wrap: wrap; gap: .7rem; }
+.pick { position: relative; }
+.pick input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+button, .pick span { display: inline-block; padding: .6rem 1.35rem; border: 0; background: #17386b; color: #fff; font-size: 1.08rem; font-weight: 600; cursor: pointer; }
+button.main { background: var(--red); }
+button:hover:enabled, .pick:hover span { filter: brightness(1.18); }
+button:disabled, .busy .pick span { background: #a9b5c4; color: #44526a; cursor: default; filter: none; }
+.pick input:focus-visible + span, .tabs input:focus-visible + span, button:focus-visible, a:focus-visible { outline: 3px solid #ffb400; outline-offset: 2px; }
+.note { min-height: 1.5em; margin: .85rem 0 0 !important; overflow-wrap: anywhere; white-space: pre-line; }
+.note:empty { min-height: 0; margin: 0 !important; }
+.note.bad { color: #a80f2f; font-weight: 600; }
+.note.good { color: #05683c; font-weight: 600; }
+#mod-list { list-style: none; margin: .85rem 0 0; padding: 0; }
+#mod-list:empty { display: none; }
+#mod-list li { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; background: #fff; border-left: 5px solid #0089a8; margin-bottom: .4rem; }
+#mod-list div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#mod-list small { display: block; color: #43546d; }
+#mod-list button { padding: .3rem .75rem; font-size: .95rem; }
+progress { width: 100%; height: 12px; margin-top: 1rem; accent-color: #0089a8; }
+/* While it can't be counted (downloading, finishing): a stripe runs along the bar. */
+progress:indeterminate { appearance: none; border: 0; border-radius: 6px; background: #c3cfdf linear-gradient(90deg, transparent, #0089a8 30% 70%, transparent) no-repeat -70% 0 / 40% 100%; animation: run 1.4s linear infinite; }
+progress:indeterminate::-webkit-progress-bar { background: none; }
+@keyframes run { to { background-position: 170% 0; } }
+code { overflow-wrap: anywhere; }
+footer { color: #b9c8dc; font-size: .88rem; }
+a { color: var(--cyan); }

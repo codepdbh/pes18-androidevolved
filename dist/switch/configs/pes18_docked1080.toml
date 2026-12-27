@@ -1,0 +1,25 @@
+# PES18-NX: the player's settings (v0.98.0). Copy to
+# sdmc:/switch/pes18-nx/pes18.toml (the only toml the NRO reads). Top-level keys only (no tables).
+#
+# Docked: open play at the fixed height below (pes18_play_height_auto_docked = true: the highest of 810, 900 and 1080 lines
+# the match holds at 60 fps); replays and the scenes the game itself runs at 30 fps at 720. The swapchain at 1920x1080.
+banjo_renut_render_height_docked = 1080
+pes18_play_height_auto_docked = false
+pes18_replay_render_height_docked = 720
+banjo_renut_display_height_docked = 1080
+# Dynamic resolution (720 to 1080, at any moment): a row of the + / - menu, off.
+banjo_renut_dynamic_resolution = false
+banjo_renut_dynamic_resolution_docked = false
+# The log is off; for a report add: log_file_writer = true
+# Menus: the Switch's A is the game's A, as its prompts show.
+input_xbox_layout = false
+# The two buttons on the end of a single sideways Joy-Con (L and ZL, or R and ZR): false = they do nothing there.
+# Also in the settings menu (+ and - together). Other controllers keep theirs.
+input_joycon_sideways_end_buttons = true
+# The start-up screen with the legal notice and its sound (false = neither).
+pes18_boot_splash = true
+# The button pictures: "switch" (the Switch's own look) or "game" (the game's look, the Switch's names). Without this line the first
+# start asks, and writes the answer here.
+# pes18_prompt_style = "switch"
+# In a match the buttons go by their place, as on the original controller; false = by their letters.
+input_play_by_position = true

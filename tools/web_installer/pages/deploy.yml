@@ -1,0 +1,26 @@
+# For the site's own repository (.github/workflows/deploy.yml on its gh-pages branch): publishes the staged folder as it is.
+# Skipped while the repository is private: the site would be public. After making it public: Settings, Pages, Source: GitHub Actions, then run it again.
+name: Deploy PES18-NX installer
+on:
+  push:
+    branches: [gh-pages]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - run: mkdir /tmp/site && rsync -a --exclude=.git --exclude=.github ./ /tmp/site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: /tmp/site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,47 @@
+# PES18-NX (Pro Evolution Soccer 2018, Xbox 360 Europe, title 4A3007D3, XDK 2.0.21256, D3D9LTCG) - ReXGlue codegen
+# configuration. The project keeps banjo-nx's internal name "renut" (generated/renut_*.h, the renut / renut_recomp
+# targets, out/renut_image.bin) so the base's CMake, post-codegen passes and renderer glue work unchanged; the NRO and
+# the SD folder are pes18-nx (docs/pes18-ultimate-notes.md).
+
+includes = [
+"config/renut_funcs.toml",
+"config/renut_hooks.toml",
+"overrides.toml",
+]
+
+# The base's codegen keys that need no per-game audit (they change how the C++ is written, not what the guest sees;
+# banjo-nx's renut_config.toml carries the reasoning and the console measurements for each):
+cr_as_local = true
+ctr_as_local = true
+xer_as_local = true
+reserved_as_local = true
+skip_msr = true
+dform_disp_split = true
+fctiwz_inline = true
+fcti_inline = true
+dcbt_prefetch = true
+rotate_word_shifts = true
+fp_compares_modeless = true
+fp_mode_lookahead = true
+fp_mode_lookahead_past_branch = true
+fp_copy_pairs = true
+fp_copy_forwarding = true
+div_inline = true
+fp_moves_modeless = true
+
+# The register "diet" keys (non_volatile_as_local, elide_lr_stores, non_argument_as_local) need this game's own audits
+# (tools/read_before_write.py, tools/non_argument_audit.py, the link register's readers): off until those run on PES
+# 2018's code (docs/pes18-ultimate-notes.md, "Codegen options").
+
+# setjmp / longjmp (peggle2-nx's method, by shape; out/find_setjmp.py and tools/ppc_dis.py, 2026-12-11):
+#   setjmp 0x8329F860: `lis r4,0x83EE; lwz r0,-22204(r4); cmpwi; mtctr; bnectr` (a hook word, as Katamari's), then
+#     `mflr r0; mfcr`, f14-f31 at 0..136(r3), r13-r31 up to 296(r3), the VMX registers from 320(r3) (stvx128 by
+#     `li r5,N`), lr at 308, cr at 304, r1 at 144, 0 at 312; returns 0. After `li r3,0; blr` and two zero words.
+#   longjmp 0x8329FB30: a frame of its own (`stwu r1,-80(r1)`), `mr r7,r3`, the value in r4 (0 -> 1), and when the
+#     buffer's word 312 is set it calls 0x832AC060 (the unwinder) before `lfd f14,0(r7)` ... reload.
+setjmp_address = 0x8329F860
+longjmp_address = 0x8329FB30
+
+project_name = "renut"
+file_path = "assets/default.xex"
+out_directory_path = "generated"

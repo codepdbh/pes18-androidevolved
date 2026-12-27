@@ -1,0 +1,2 @@
+# Stores that mostly find their value in place (tools/silent_stores.py), from a cache census of this game.
+# PES18-NX (2026-12-14): emptied (Beautiful Katamari's 11 stores); PES 2018's own come from its PC census.

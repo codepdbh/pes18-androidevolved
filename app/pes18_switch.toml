@@ -1,0 +1,181 @@
+# PES 2018 for the Switch (PES18-NX): your options. Every other setting is built into the NRO
+# (app/pes18_switch_defaults.toml). Delete this file and the game writes it again at the next start.
+
+# Samples per pixel of edge smoothing (MSAA): 1 (off, the default), 2 or 4. More is smoother and more GPU work.
+msaa_level = 1
+
+# Frame rate cap: "60" or "30".
+frame_cap = "60"
+
+# Language (the Xbox 360's numbers): 1 = English, 3 = German, 4 = French, 6 = Italian.
+user_language = 1
+
+# The menus go by letter: A confirms, B goes back.
+input_xbox_layout = false
+# In a match the buttons go by their place, as on the original controller; false = by letter. Not for a sideways Joy-Con.
+input_play_by_position = true
+
+# Mods: the folder beside the program that holds them, a folder for each with its .cpk files. "" = no mods.
+game_mods_folder = "mods"
+
+# Single Joy-Cons are held sideways, one per player: SL = LB, SR = RB, the Joy-Con's own L or R = LT, its ZL or ZR = RT,
+# + or - = Start. Its face buttons: in the menus right confirms and bottom goes back; in a match bottom passes, left shoots,
+# top is the through ball and right the lofted pass. (The settings menu, + and - together, needs a controller with both.)
+input_joycon_sideways = true
+# With it, a single Joy-Con's stick is turned for the sideways grip.
+input_joycon_sideways_stick = true
+# The two buttons on the end of a sideways Joy-Con (L and ZL, or R and ZR). false = they do nothing there. Also in the settings menu.
+input_joycon_sideways_end_buttons = true
+
+# The start-up screen with the legal notice, and its sound (0 = silent).
+pes18_boot_splash = true
+pes18_boot_splash_volume = 2.0
+
+# Button mapping for each player: the Switch buttons that press each Xbox button. Empty = default.
+# Buttons: A B X Y L R ZL ZR PLUS MINUS LSTICK RSTICK UP DOWN LEFT RIGHT SL SR NONE. Example: a = "B, ZR"
+# A player who sets a, b, x or y has that map in the menus and in a match. On a sideways Joy-Con the names are the places above (SL is L, SR is R, L or R is ZL, ZL or ZR is ZR). A map that names SL or
+# SR has that button to itself: lt = "ZL, SL" makes SL press LT only.
+
+[input_p1]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""
+
+[input_p2]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""
+
+[input_p3]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""
+
+[input_p4]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""
+
+[input_p5]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""
+
+[input_p6]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""
+
+[input_p7]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""
+
+[input_p8]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""

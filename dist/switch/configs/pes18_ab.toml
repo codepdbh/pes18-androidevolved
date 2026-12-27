@@ -1,0 +1,20 @@
+# PES18-NX: an in-run A/B for the console (copy over sdmc:/switch/pes18-nx/pes18.toml for the run only; put the player's
+# back after). Top-level keys only (no tables), so none lands in another table.
+#
+# Each target's two halves alternate every banjo_renut_ab_s seconds in the same run; the log's "[renut A/B]" lines give
+# each target's frame and render-thread times for both halves. Play one exhibition match through (10+ minutes, the
+# camera in play, not menus or replays) for the numbers to mean anything.
+#
+# The targets (app/src/renut_engine/gpu/banjo_renut_tuning.cpp, the names):
+#   22  banjo_renut_whole_buffers      25  banjo_renut_fast_draw        26  banjo_renut_touch_compare
+#   28  render-state numbers by content 33 banjo_renut_merge_draws       42  mesh objects
+#   151 the pixel shaders without the early alpha test (the base: a per-game measurement; docs/off-by-default.md)
+#   1   the control: a Vulkan-only key, nothing on the Switch (its two halves must come out equal; if they do not, the
+#       run's noise is larger than any difference the others show)
+# Not here: 69 (Katamari's hand-written natives) and 70 (machine copies: PES18-NX has none yet).
+# Every target is exact (the same pixels both halves); a key changes in the shipped toml only after a measured gain.
+log_level = "info"
+log_file_writer = true
+banjo_show_fps = true
+banjo_renut_ab_targets = "25,28,22,26,33,42,151,1"
+banjo_renut_ab_s = 30

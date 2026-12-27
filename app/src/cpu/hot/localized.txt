@@ -1,0 +1,7 @@
+# PES18-NX: the localized native copies (tools/localize_native.py --list). A line is "<address> [options] <what>".
+# Empty until this game's own profiles (docs/pes18-ultimate-notes.md, "Hot functions").
+# 2026-12-13: the three functions with hand-written natives (hot/hand.txt): their copies are what the natives stand in
+# front of. Kept only after tools/run_pc_verify.ps1 shows 0 differences.
+83299B50 C runtime memset (hand native n_827E7A40)
+8329A970 C runtime memcpy (hand native n_82C111C0)
+82425FE0 Direct3D state flush (hand native n_821FBC70)

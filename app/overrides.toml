@@ -1,0 +1,209 @@
+# PES18-NX: function boundaries found by the analysis tools (tools/pointer_fixpoint.py, tools/runtime_gap_resolver.py,
+# tools/built_ptr_scan.py) and jump tables (tools/switch_check.py), each with its evidence. Hand-written entries with
+# their reasons are in config/renut_funcs.toml.
+
+[functions]
+
+# Code addresses the game builds in code (lis + addi) that no translated function started at: tools/built_ptr_scan.py
+# (port 191), 2026-12-11, after the first PC run stopped with "Call to invalid or unregistered function at guest
+# address 0x83363978" (a callback called through CTR from 0x83363924). Each checked with tools/ppc_dis.py: it follows a
+# terminator (bctr, b, or a call that does not return) and begins a plausible body.
+"0x83363978" = { }  # built at 0x833639F0; after `li r4,431; bl 0x83364460` (an assert); `lwz r9,4(r3); lwz r10,8(r3); cmpw`
+"0x833E1168" = { }  # built at 0x833E41AC; after a `mtctr; bctr`; reads this+144, sets bit 0x10
+"0x83491490" = { }  # built at 0x8349291C; after a `bctr`; a global's object, its method through r4 = r3
+"0x835FB7D0" = { }  # built at 0x835FB8F0, 0x835FC780, 0x835FD044; after a `bctr`; `lwz r3,20(r3)`, a virtual call
+"0x836B1D28" = { }  # built at 0x836B2600; after a `bctr`; a call through a global function pointer
+"0x83B99348" = { }  # built at 0x83B993A8; after `b 0x83B99314`; `b 0x83B979F8` (a thunk)
+"0x83C2ED30" = { }  # built at 0x83C2FE5C; after `b 0x83C2EB58`; loads a constant vector, then that shared tail
+"0x83C2ED40" = { }  # built at 0x83C2FE68; right after 0x83C2ED30's thunk; vector code on a red-zone frame
+
+# Code addresses stored in data that no function started at, each right after an unconditional terminator (b, blr,
+# bctr): entries the generator merged into the function before them (out/data_ptr_scan.py, 2026-12-11). The second PC
+# run stopped at the first, 0x83370C30 (stored at 0x83D5F3B8, called through CTR from 0x83370F40). pointer_fixpoint
+# looks only in unclaimed gaps, so it never saw them. "stored at" names up to four of the data words.
+"0x82438A20" = { }  # stored at 0x82378C90
+"0x8243A1F4" = { }  # stored at 0x82378CD8
+"0x8243A36C" = { }  # stored at 0x82378CE8
+"0x82444708" = { }  # stored at 0x82002788
+"0x82445480" = { }  # stored at 0x8200249C 0x820024EC 0x820027C4
+"0x8244D2E0" = { }  # stored at 0x82002B54
+"0x8244EEA0" = { }  # stored at 0x82002A9C 0x82002BFC 0x82002C54
+"0x8245A8B0" = { }  # stored at 0x8200253C 0x82002594
+"0x8245AFE8" = { }  # stored at 0x820025DC 0x82002624
+"0x8245BCD0" = { }  # stored at 0x820026FC
+"0x8248BA70" = { }  # stored at 0x82003C48 0x8200FF58 0x82077EFC
+"0x825E8338" = { }  # stored at 0x8201C6B0 0x822FF5D0 0x822FF698
+"0x825E8350" = { }  # stored at 0x8201C750
+"0x826CD3F8" = { }  # stored at 0x820221FC
+"0x827223D0" = { }  # stored at 0x82025CA4 0x820468FC 0x82046A24 0x82046AA4
+"0x828EBCD8" = { }  # stored at 0x8203B534
+"0x829980E0" = { }  # stored at 0x82046B90
+"0x82A342D0" = { }  # stored at 0x8204D73C
+"0x82B00648" = { }  # stored at 0x820621A0
+"0x82B2A308" = { }  # stored at 0x82064060 0x82065EC8
+"0x82BAE7B8" = { }  # stored at 0x820AE498
+"0x82C04098" = { }  # stored at 0x820CD4AC 0x820F7D34
+"0x82C3B150" = { }  # stored at 0x820DC048
+"0x82C3B168" = { }  # stored at 0x820DBFF8
+"0x82CA1118" = { }  # stored at 0x820B057C 0x820B14AC 0x820F4D0C 0x8210E6B4
+"0x82CBF788" = { }  # stored at 0x820FC714
+"0x82D5C130" = { }  # stored at 0x820ED00C 0x8212600C
+"0x82D8AFD8" = { }  # stored at 0x82227838
+"0x82DB99E8" = { }  # stored at 0x82140B2C
+"0x82DB9A10" = { }  # stored at 0x82140B34
+"0x82F78AB8" = { }  # stored at 0x821A894C 0x821A8B18 0x821A8C00
+"0x82F78AD8" = { }  # stored at 0x821A8948 0x821A8B14 0x821A8BFC
+"0x82F915E0" = { }  # stored at 0x821AAA88 0x821AAAE8
+"0x82F91600" = { }  # stored at 0x821AAA8C 0x821AAAEC
+"0x830D65B0" = { }  # stored at 0x821E70F8
+"0x830DC2C0" = { }  # stored at 0x821E9570
+"0x83136D68" = { }  # stored at 0x8220DE6C
+"0x83137B88" = { }  # stored at 0x8220E304
+"0x831382B0" = { }  # stored at 0x8220E66C
+"0x831397E0" = { }  # stored at 0x8220EC84
+"0x8313B6E8" = { }  # stored at 0x8220EF54
+"0x831492D0" = { }  # stored at 0x83F275D4 0x83F28DD8 0x83F2A5DC
+"0x83299AA0" = { }  # stored at 0x823C76E0
+"0x83299AF0" = { }  # stored at 0x823C76E8
+"0x8329A5EC" = { }  # stored at 0x823C7758
+"0x8329BD14" = { }  # stored at 0x82378D90
+"0x8329D020" = { }  # stored at 0x823C78E8
+"0x8329D2B8" = { }  # stored at 0x823C78F0
+"0x832A5C74" = { }  # stored at 0x82378F60
+"0x832A7C00" = { }  # stored at 0x82378FD0
+"0x832AD804" = { }  # stored at 0x823790B8
+"0x832B2650" = { }  # stored at 0x82379190
+"0x832B2670" = { }  # stored at 0x82379198
+"0x832B27C8" = { }  # stored at 0x823791B8
+"0x832B2B34" = { }  # stored at 0x823791D0
+"0x832B2C74" = { }  # stored at 0x823791E8
+"0x832B3354" = { }  # stored at 0x82379200
+"0x83327E10" = { }  # stored at 0x82251410
+"0x83370C30" = { }  # stored at 0x83D5F3B8
+"0x833E1140" = { }  # stored at 0x8225BD74 0x8225BD7C 0x8225BD84 0x8225BD8C
+"0x833FA2A0" = { }  # stored at 0x8225DFBC 0x8225DFEC 0x8225E01C 0x8225E04C
+"0x833FA2A8" = { }  # stored at 0x8225DFC0 0x8225DFF0 0x8225E020 0x8225E050
+"0x8342A8E0" = { }  # stored at 0x8225FE9C 0x8225FEEC
+"0x8342CA60" = { }  # stored at 0x82260088
+"0x83601718" = { }  # stored at 0x82274FC0
+"0x83601720" = { }  # stored at 0x82274FEC
+"0x83601728" = { }  # stored at 0x82274FBC
+"0x83617658" = { }  # stored at 0x8227605C
+"0x83619408" = { }  # stored at 0x821674EC 0x821780D4 0x821782FC 0x82178644
+"0x836247F8" = { }  # stored at 0x82276900
+"0x8369ADE8" = { }  # stored at 0x82280F9C
+"0x836A08B8" = { }  # stored at 0x822813B8
+"0x8386B300" = { }  # stored at 0x822CFC94
+"0x83922B18" = { }  # stored at 0x83D8477C
+"0x83995180" = { }  # stored at 0x82304F9C
+"0x839951A0" = { }  # stored at 0x82304F80
+"0x839951C0" = { }  # stored at 0x82304F84
+"0x839951E0" = { }  # stored at 0x82304F88
+"0x83995200" = { }  # stored at 0x82304F8C
+"0x83A65610" = { }  # stored at 0x82318388
+"0x83A65618" = { }  # stored at 0x82318328
+"0x83A65620" = { }  # stored at 0x82318368
+"0x83A65628" = { }  # stored at 0x82318348
+"0x83A65630" = { }  # stored at 0x82318308
+"0x83AA0058" = { }  # stored at 0x82319A1C
+"0x83AA04C0" = { }  # stored at 0x82319A9C
+"0x83AA0DC0" = { }  # stored at 0x82319A7C
+"0x83AA0DE8" = { }  # stored at 0x823199FC
+"0x83AA0E38" = { }  # stored at 0x82319AB8
+"0x83B16030" = { }  # stored at 0x8232F254
+"0x83B17D28" = { }  # stored at 0x82379290
+"0x83B1A2B0" = { }  # stored at 0x8232F518
+"0x83B1E1D0" = { }  # stored at 0x8232F61C 0x8232F744 0x8232F8EC 0x8232F98C
+"0x83B1E1D8" = { }  # stored at 0x8232F644
+"0x83B1E1E8" = { }  # stored at 0x8232F600 0x8232F728 0x8232F8D0 0x8232F970
+"0x83B1E1F0" = { }  # stored at 0x8232F618 0x8232F740 0x8232F8E8 0x8232F988
+"0x83B1E1F8" = { }  # stored at 0x8232F664 0x8232F78C 0x8232F934
+"0x83B1E250" = { }  # stored at 0x8232F5F8 0x8232F720 0x8232F8C8
+"0x83B23458" = { }  # stored at 0x8232F608 0x8232F730 0x8232F8D8 0x8232F978
+"0x83B23460" = { }  # stored at 0x8232F5FC 0x8232F724 0x8232F8CC 0x8232F96C
+"0x83B23468" = { }  # stored at 0x8232F620 0x8232F748 0x8232F8F0 0x8232F990
+"0x83B23470" = { }  # stored at 0x8232F604 0x8232F72C 0x8232F8D4 0x8232F974
+"0x83B23478" = { }  # stored at 0x8232F9B4
+"0x83B23488" = { }  # stored at 0x8232F968 0x8232FA30
+"0x83B23490" = { }  # stored at 0x8232F60C 0x8232F734 0x8232F8DC 0x8232F97C
+"0x83B23498" = { }  # stored at 0x8232F638 0x8232F760 0x8232F908 0x8232F9A8
+"0x83B234A0" = { }  # stored at 0x8232F9D4
+"0x83B24820" = { }  # stored at 0x8232F62C 0x8232F754 0x8232F8FC 0x8232F99C
+"0x83B24828" = { }  # stored at 0x8232F9A0 0x8232FA68
+"0x83B24830" = { }  # stored at 0x8232F614 0x8232F73C 0x8232F8E4 0x8232F984
+"0x83B24838" = { }  # stored at 0x8232F634 0x8232F75C 0x8232F904 0x8232F9A4
+"0x83B24840" = { }  # stored at 0x8232FA9C
+"0x83B29D10" = { }  # stored at 0x8232FB5C
+"0x83B2A9B8" = { }  # stored at 0x8232FAF0
+"0x83B2B648" = { }  # stored at 0x8232FBA4
+"0x83B38268" = { }  # stored at 0x823792A0 0x823792A8
+"0x83B3AD58" = { }  # stored at 0x823792C0
+"0x83B3C0A8" = { }  # stored at 0x82333B1C 0x82333C34
+"0x83B3C0C8" = { }  # stored at 0x82333B2C 0x82333C44
+"0x83B3C618" = { }  # stored at 0x82333B6C
+"0x83B3C620" = { }  # stored at 0x82333B7C
+"0x83B3DE60" = { }  # stored at 0x82333C20 0x82333C24
+"0x83B665E8" = { }  # stored at 0x83D9FB48 0x83DA04C4
+"0x83B86704" = { }  # stored at 0x823792D8
+"0x83B867AC" = { }  # stored at 0x823792F0
+"0x83B86858" = { }  # stored at 0x82379308
+"0x83B868F0" = { }  # stored at 0x82379320
+"0x83B949AC" = { }  # stored at 0x82379338
+"0x83B94A1C" = { }  # stored at 0x82379350
+"0x83B94A94" = { }  # stored at 0x82379368
+"0x83B94B0C" = { }  # stored at 0x82379380
+"0x83BDA178" = { }  # stored at 0x83DA0458 0x83DA0564
+"0x83BF3A7C" = { }  # stored at 0x83F36C64
+"0x83C84A58" = { }  # stored at 0x82370380
+"0x83C84A80" = { }  # stored at 0x8237036C
+
+"0x825096C8" = { }  # stored at 0x820095D0
+"0x82DE4150" = { }  # stored at 0x8214F430
+"0x82DEBE18" = { }  # stored at 0x821525D8
+"0x82DEC3B8" = { }  # stored at 0x82152744
+"0x83609648" = { }  # stored at 0x822753B8
+"0x83B2E538" = { }  # stored at 0x8232FD10
+# The third PC run (menu1) stopped after START at 0x8334B4C8 (stored at 0x83D5DACC, a table whose other entries are
+# all function starts), right after `bl 0x832D45C8` (an assert that does not return): entries after a call that never
+# returns, or between two function-start words in a table (tools/pes18_data_ptr_scan.py's second rules). Each checked
+# with tools/ppc_dis.py. Left out: 0x832B25C8 (stored at 0x82379194): after `mr r8,r8`, it compares r28 with r27,
+# registers an entry cannot have set; a value that only looks like a code address.
+"0x82ABB578" = { }  # stored at 0x820667A8; after `bl 0x83298140` (a throw); `lwz r11,20(r3); cmplwi r11,16` (an exception's what())
+"0x82ABB878" = { }  # stored at 0x82067580; the same shape
+"0x82ABC848" = { }  # stored at 0x8206CCF8; the same shape
+"0x82B046A0" = { }  # stored at 0x82089B94 (between two function starts); after `bl 0x83298178`; `cmplwi r5,1; bnelr`
+"0x82B3DDF0" = { }  # stored at 0x820675B0; after `bl 0x83298178`; `li r5,2; b 0x82B3DBA8` (a thunk)
+"0x8300A448" = { }  # stored at 0x83D666A8; after `bl 0x83298178`; a stub that throws (`lis r11,0x8202; addi r3,..; bl 0x83298178`)
+"0x8334B4C8" = { }  # stored at 0x83D5DACC (between two function starts); after `bl 0x832D45C8`; `lhz r11,32(r3)` ...
+"0x83AE1770" = { }  # stored at 0x82324CFC (between two function starts); after `bl 0x83298178`; `li r4,1; b 0x83AE0CC8`
+
+# Addresses built in code (lis + addi) inside a range .pdata gives to one function, right after a terminator:
+# tools/built_ptr_scan.py leaves out addresses inside .pdata functions. The route2 PC run (2026-12-12, entering an
+# exhibition from the Champions League menu) stopped at 0x825DDE90, called through a heap object from 0x83624730.
+# A scan of every lis + addi / ori pair with this entry rule (out/built_inside_scan.txt) gives 1,435: 1,431 build the
+# address of a label 16-64 bytes after themselves (exception-handling continuations the guest's unwinder would use;
+# the runtime never runs it), left alone; 0x832A3890 reads r31, its parent's frame (a continuation too), left out.
+"0x825DDE90" = { }  # built at 0x825DE3D4; after `b 0x825DDC10`; `mr r11,r3; addi r3,r3,4; addis r4,r11,1` (an adjustor thunk)
+"0x825DDEB8" = { }  # built at 0x825DE934; after `b 0x825DCF08`; `mr r11,r3; addi r3,r3,4; addi r4,r11,288`
+"0x825DDEC8" = { }  # built at 0x825DEACC; after `b 0x825DD0D0`; `mr r11,r3; addi r3,r3,4; addi r4,r11,112`
+
+# Jump tables the generator sized at one case: tools/switch_check.py --code 82410000:83D0D434 (2026-12-11; truncated
+# 2, wrong targets 0, missed 0 of 1,434 switches). Taking a later case would trap ("Switch case out of range").
+
+# sub_835922F8: absolute table at 0x83592608, 12 cases (bound at 0x83592608); generated 1 cases (tools/switch_check.py)
+[[switch_tables]]
+address = 0x83592604
+register = 11
+labels = [
+    0x83592638, 0x83592638, 0x83592638, 0x83592640, 0x83592640, 0x83592640, 0x83592648, 0x83592648,
+    0x83592648, 0x83592650, 0x83592650, 0x83592650,
+]
+
+# sub_835B6388: absolute table at 0x835B6758, 12 cases (bound at 0x835B6758); generated 1 cases (tools/switch_check.py)
+[[switch_tables]]
+address = 0x835B6754
+register = 11
+labels = [
+    0x835B6788, 0x835B6788, 0x835B6788, 0x835B6788, 0x835B6788, 0x835B6788, 0x835B6788, 0x835B6788,
+    0x835B6788, 0x835B6790, 0x835B6790, 0x835B6790,
+]

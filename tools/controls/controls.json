@@ -1,0 +1,30 @@
+{
+  "_comment": "PES18-NX: what each screen with buttons shows (bindings, actions and presets come from app/src/pes18_controls_table.h). Check: python tools/controls/check.py",
+  "game": "PES 2018",
+  "original_platform": "xbox360",
+  "screens": [
+    {"id": "menu_footers", "kind": "footer of the menus (Confirm, Back, Random, Edit Personal Data, Coach Mode, Help)", "describes": "menu",
+     "statements": [
+       {"orig": "FaceBottom", "meaning": "Confirm", "shows": "A"}, {"orig": "FaceRight", "meaning": "Back", "shows": "B"},
+       {"orig": "FaceLeft", "meaning": "Edit Personal Data", "shows": "X"}, {"orig": "FaceTop", "meaning": "Random", "shows": "Y"},
+       {"orig": "ShoulderL", "meaning": "previous tab", "shows": "L"}, {"orig": "ShoulderR", "meaning": "next tab", "shows": "R"},
+       {"orig": "TriggerL", "meaning": "Select Personal Data", "shows": "ZL"}, {"orig": "TriggerR", "meaning": "Select Personal Data", "shows": "ZR"},
+       {"orig": "Back", "meaning": "Help", "shows": "MINUS"}, {"orig": "StickClickR", "meaning": "Live Update", "shows": "RSTICK"}]},
+    {"id": "command_configuration_type1", "kind": "controller drawing with eight boxes", "describes": "gameplay", "preset": "Type 1", "static_texture": true,
+     "statements": [
+       {"action": "low_pass", "shows": "B"}, {"action": "shoot", "shows": "Y"}, {"action": "lofted_pass", "shows": "A"},
+       {"action": "through_ball", "shows": "X"}, {"action": "cursor_change", "shows": "L"}, {"action": "dash", "shows": "R"},
+       {"action": "manual_controls", "shows": "ZL"}, {"action": "special_controls", "shows": "ZR"}, {"action": "pressure", "shows": "B"},
+       {"action": "team_pressure", "shows": "Y"}, {"action": "sliding_tackle", "shows": "A"}, {"action": "keeper_out", "shows": "X"},
+       {"action": "cursor_change_defence", "shows": "L"}, {"action": "dash_defence", "shows": "R"}, {"action": "special_controls_defence", "shows": "ZR"}]},
+    {"id": "command_configuration_type2", "kind": "controller drawing with eight boxes", "describes": "gameplay", "preset": "Type 2", "static_texture": true,
+     "statements": [
+       {"action": "low_pass", "shows": "B"}, {"action": "shoot", "shows": "A"}, {"action": "lofted_pass", "shows": "Y"},
+       {"action": "through_ball", "shows": "X"}, {"action": "cursor_change", "shows": "L"}, {"action": "dash", "shows": "ZR"},
+       {"action": "manual_controls", "shows": "ZL"}, {"action": "special_controls", "shows": "R"}, {"action": "pressure", "shows": "B"},
+       {"action": "team_pressure", "shows": "A"}, {"action": "sliding_tackle", "shows": "Y"}, {"action": "keeper_out", "shows": "X"}]},
+    {"id": "goal_kick_card", "kind": "set piece help card (the text follows the preset)", "describes": "gameplay", "preset": "Type 1",
+     "statements": [{"action": "lofted_pass", "shows": "A"}], "text": ["Press A to kick the ball. Hold it down for more distance."]},
+    {"id": "pause", "kind": "pause menu", "describes": "gameplay", "preset": "Type 1", "statements": [{"action": "pause", "shows": "PLUS"}]}
+  ]
+}

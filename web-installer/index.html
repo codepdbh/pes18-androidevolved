@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>PES18-NX Installer</title>
+  <meta name="description" content="Unofficial installer for PES18-NX, a fan-made Nintendo Switch port. Builds the installation from your own Xbox 360 game files, in your browser.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="stadium" aria-hidden="true"></div>
+  <main>
+    <header>
+      <img src="icon.svg" alt="" width="84" height="84">
+      <div>
+        <h1>PES18-NX</h1>
+        <p>Installer <span id="version"></span></p>
+      </div>
+    </header>
+
+    <form id="form">
+      <section class="card" aria-labelledby="mode-title">
+        <h2 id="mode-title">What do you want to do?</h2>
+        <div class="tabs">
+          <label><input type="radio" name="mode" value="install" checked><span><b>New installation</b><small>The port and your game, about 7 GB</small></span></label>
+          <label><input type="radio" name="mode" value="update"><span><b>Update or add mods</b><small>Keeps your game files, saves and settings</small></span></label>
+        </div>
+      </section>
+
+      <section class="card" id="game-card" aria-labelledby="game-title">
+        <h2 id="game-title">Your game</h2>
+        <p>European Xbox 360 disc, extracted folder or ISO. Your files stay on this computer.</p>
+        <div class="row">
+          <label class="pick"><input type="file" id="folder" webkitdirectory multiple><span>Choose folder</span></label>
+          <label class="pick"><input type="file" id="iso" accept=".iso,.xiso"><span>Choose ISO</span></label>
+        </div>
+        <p id="game-status" class="note" role="status"></p>
+      </section>
+
+      <section class="card" aria-labelledby="mods-title">
+        <h2 id="mods-title">Mods <em>optional</em></h2>
+        <p>Xbox 360 mods: a ZIP, or loose <code>.cpk</code> files. The original game files are not changed. Mods that need a changed <code>default.xex</code> do not work.</p>
+        <p>Language mods work too: add one, then choose the language in the game under Extras, System Settings, Language Settings.</p>
+        <div class="row">
+          <label class="pick"><input type="file" id="mods" accept=".zip,.cpk" multiple><span>Add mods</span></label>
+        </div>
+        <ol id="mod-list"></ol>
+        <p id="mod-status" class="note" role="status"></p>
+      </section>
+
+      <section class="card" aria-labelledby="go-title">
+        <h2 id="go-title">Install</h2>
+        <div class="row">
+          <button type="button" id="to-sd" class="main" disabled>Write to SD card</button>
+          <button type="button" id="to-zip" disabled>Save as ZIP</button>
+        </div>
+        <progress id="progress" max="1" value="0" hidden></progress>
+        <p id="status" class="note" role="status" aria-live="polite"></p>
+      </section>
+    </form>
+
+    <section class="card plain" aria-labelledby="help-title">
+      <h2 id="help-title">On the Switch</h2>
+      <ol>
+        <li><b>SD card:</b> choose its top folder. <b>ZIP:</b> extract it there and replace files when asked.</li>
+        <li>Make a forwarder for <code>switch/pes18-nx/pes18.nro</code> with <b>4 CPU cores</b> and a <b>39-bit address space</b>. In Sphaira, both are options under Install Forwarder.</li>
+        <li>Start the game from the forwarder. The first matches can stutter while it prepares its graphics.</li>
+      </ol>
+      <h3>Removing a mod</h3>
+      <p>Delete its folder in <code>switch/pes18-nx/mods</code>. If two mods change the same file, the last folder by name counts.</p>
+    </section>
+
+    <footer>
+      <p>PES18-NX is a free, unofficial fan project. It is not affiliated with, sponsored or endorsed by Konami, Nintendo or Microsoft. No game files are included: use your own legally obtained copy. Names and trademarks belong to their owners.</p>
+      <p>Installer: GPL-3.0. <a href="vendor/ultimate/NOTICES.md">Third-party code</a>.</p>
+    </footer>
+  </main>
+</body>
+</html>

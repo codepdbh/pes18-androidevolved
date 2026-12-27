@@ -1,0 +1,36 @@
+# PES18-NX: guest loops over XInput users 0-3 made 0-7 (tools/pes18_guest_bounds.py, a post_codegen step).
+# FUNC | instruction as the generated comment shows it | old immediate | new | occurrences in the function
+# Only loops whose result is "a user was found" (no per-user array behind them): with four players the middleware
+# answers "no such user" for 4-7 (sub_8360EF18 -> sub_83618E40), so 1-4 players behave as before.
+#
+# sub_82AB7740: the first connected user (stops at the first one with a device); after it, "found" = index != bound.
+82AB7740 | cmplwi cr6,r30,4 | 4 | 8 | 1
+82AB7740 | addi r11,r30,-4 | -4 | -8 | 1
+# sub_82AB9040: any user connected (else, after 60 s, the "connect a controller" message); the same "found" test.
+82AB9040 | cmplwi cr6,r31,4 | 4 | 8 | 1
+82AB9040 | addi r11,r31,-4 | -4 | -8 | 1
+# sub_825BADB0: the active-pads bitmask (bit u of the word at +32; a pad that becomes active gets its vf2 call):
+# bits 4-7 are in the same word; with four players users 4-7 have no device and their bits stay clear.
+825BADB0 | cmpwi cr6,r29,4 | 4 | 8 | 1
+# Not taken: sub_82C86F70 (after a full loop its answer depends on the LAST user's device being the caller's own: a
+# bound of 8 changes it for 1-4 players); sub_8327FE60, sub_82CA7320 (per-user arrays of 4 behind them).
+# 2026-12-21 (out/eight_players_loops23.txt, each loop read): "any user pressed X" scans and the first user found, no
+# per-user storage behind them (the device's own vtable calls; bit masks where a user is named).
+# sub_82AB8EC0: the first user pressing button 27 (then the active-user mask 1 << user); its "none found" sentinel too.
+82AB8EC0 | cmplwi cr6,r31,4 | 4 | 8 | 1
+82AB8EC0 | li r11,4 | 4 | 8 | 1
+# sub_82AC7B88: any user pressing 36 or 35 (a bool).
+82AC7B88 | cmplwi cr6,r30,4 | 4 | 8 | 1
+# sub_82AB9720 / sub_82ABA1F8: any user pressing 36 or 27 (skip); their `cmplwi r11,4` / `li r11,4` are a state value.
+82AB9720 | cmpwi cr6,r29,4 | 4 | 8 | 1
+82ABA1F8 | cmpwi cr6,r29,4 | 4 | 8 | 1
+# sub_82ABF648: any user pressing one of several buttons (a bool).
+82ABF648 | cmplwi cr6,r30,4 | 4 | 8 | 1
+# sub_839595B0: any connected user pressing 8 calls one fixed object's handler (r28 + 0x15170, not per user).
+839595B0 | cmpwi cr6,r30,4 | 4 | 8 | 1
+# Not loops over users (checked): sub_82D9A600 (four direction codes of one user's device), sub_82C46E48 and
+# sub_82CC2E38 (button-code tables of one device), sub_831B7810 (a state switch), sub_83AF2E00 (a press counter).
+# sub_8327FE60: the match setup's default assignment (the 0x36545 side table, 24 entries): users 4-7 are given their side
+# by a hook (app/src/pes18_players.cpp, pes18_extra_players_sides), not by its bound. Left: sub_82C1AFD0 (as 82C86F70),
+# sub_82BB3148 (passes the user to sub_82E12AA8), sub_82DD14D8 (a passed-in index), the side-select UI (82BBD0D0,
+# 82CA7320, 82CA88C0: four row widgets).
