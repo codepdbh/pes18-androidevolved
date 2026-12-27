@@ -93,10 +93,18 @@ void SDLWindowedAppContext::PlatformQuitFromUIThread() {
 int SDLWindowedAppContext::RunMainMessageLoop() {
   while (!HasQuitFromUIThread()) {
     SDL_Event event;
+#if REX_PLATFORM_ANDROID
+    // SDL_WaitEvent wakes itself up on Android (the poll sentinel it posts counts as a wake-up) and never sleeps.
+    if (!SDL_PollEvent(&event)) {
+      SDL_Delay(2);
+      continue;
+    }
+#else
     if (!SDL_WaitEvent(&event)) {
       REXLOG_ERROR("SDL_WaitEvent failed: {}", SDL_GetError());
       return EXIT_FAILURE;
     }
+#endif
     ProcessEvent(event);
   }
   return EXIT_SUCCESS;

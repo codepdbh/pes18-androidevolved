@@ -54,6 +54,9 @@ static_assert(REX_PLATFORM_LINUX || REX_PLATFORM_MAC, "This file is POSIX-only")
 #else
 #include <sys/syscall.h>
 #endif
+#if defined(__ANDROID__)
+#include <sys/prctl.h>
+#endif
 #include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -457,6 +460,27 @@ void MaybeYield() {
     __sync_synchronize();
     return;
   }
+#elif defined(__ANDROID__)
+  // The game's threads wait for each other by yielding (NtYieldExecution): a whole core of the phone at full clock for
+  // nothing, in the match and in the pause. A thread that yields again at once, many times in a row, is polling: from
+  // then on it sleeps, a moment while a frame is made and longer when nothing has moved for a quarter of a second.
+  thread_local std::chrono::steady_clock::time_point previous{};
+  thread_local uint32_t in_a_row = 0;
+  if (in_a_row == 0) {
+    thread_local const bool slack = prctl(PR_SET_TIMERSLACK, 5000ul) == 0;  // the kernel's 50 us added to each sleep
+    (void)slack;
+  }
+  const auto now = std::chrono::steady_clock::now();
+  in_a_row = now - previous < std::chrono::microseconds(50) ? in_a_row + 1 : 0;
+  if (in_a_row > 32) {
+    const timespec rest = {0, in_a_row > 2500 ? 2000000L : 60000L};
+    nanosleep(&rest, nullptr);
+  } else {
+    sched_yield();
+  }
+  previous = std::chrono::steady_clock::now();
+  __sync_synchronize();
+  return;
 #endif
   sched_yield();
   __sync_synchronize();
