@@ -33,21 +33,26 @@ final class GpuProfile {
     static synchronized GpuProfile of(Context c) { return cached != null ? cached : (cached = new GpuProfile(c)); }
     static synchronized void forget() { cached = null; }
 
-    // El juego dibuja en 1280x720 en la Xbox 360. Las GPU de gama de entrada van a 480p; el resto, a la original.
+    // El juego dibuja en 1280x720 en la Xbox 360. Las GPU de gama de entrada van a 480p; el resto, a la original, y las de gama alta, a 1080p.
     private String pick() {
-        boolean slow;
+        boolean slow, fast = false;
         switch (family) {
-            case ADRENO: slow = model > 0 && (model < 640 || model == 642 && ramMb < 5000 || model == 702 || model == 710); break;
-            case MALI: slow = model >= 31 && model <= 57 || model == 68 || model == 71 && ramMb < 5000 || model == 72 && ramMb < 6000; break;
+            case ADRENO: slow = model > 0 && (model < 640 || model == 642 && ramMb < 5000 || model == 702 || model == 710); fast = model >= 730 && model != 810; break;
+            case MALI: slow = model >= 31 && model <= 57 || model == 68 || model == 71 && ramMb < 5000 || model == 72 && ramMb < 6000; fast = model >= 715 && model < 1000; break;
             case POWERVR: slow = true; break;
-            case XCLIPSE: slow = false; break;
+            case XCLIPSE: slow = false; fast = model >= 940; break;
             default: slow = ramMb < 5000;
         }
-        return slow ? "480p" : "720p";
+        return slow ? "480p" : fast ? "1080p" : "720p";
     }
     private static String kgslModel() {
         try { return new String(Files.readAllBytes(new File("/sys/class/kgsl/kgsl-3d0/gpu_model").toPath())).trim().replace("Adreno", "Adreno "); }
         catch (Exception e) { return ""; }
+    }
+    /** Adreno 8xx (Snapdragon 8 Elite y hermanos): con el Turnip incluido la imagen llega rota a la pantalla. */
+    static boolean adreno8(Context c) {
+        if (of(c).family == Family.ADRENO && of(c).model > 0) return of(c).model >= 800;
+        return Build.VERSION.SDK_INT >= 31 && Build.SOC_MODEL.matches("SM8(735|750|845|850).*");
     }
     static String soc() {
         if (Build.VERSION.SDK_INT >= 31 && !Build.SOC_MODEL.equals(Build.UNKNOWN)) return Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL;

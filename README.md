@@ -21,6 +21,8 @@ van por Vulkan.
 - **Carpeta del juego y carpeta de mods a tu elección**, en la memoria interna o en la tarjeta SD.
 - **Mods**: cada carpeta de archivos `.cpk` es un mod que se activa o se desactiva desde el lanzador. Los archivos del
   juego no se tocan.
+- **Detección automática**: reconoce la GPU y elige el driver y la resolución. Si un driver no sirve o el juego se cierra al
+  arrancar, pasa al otro.
 - **Drivers de GPU**: en Adreno trae Turnip (Mesa) y admite otros en `.zip`; el lanzador prueba cada driver aparte antes
   de usarlo.
 - **Reportar un problema**: junta las líneas de error, los datos del teléfono y los del driver, y abre una incidencia de
@@ -70,7 +72,11 @@ En Adreno, prueba a cambiar de driver; si va lento, baja la resolución a 480p o
 
 ## Estado
 
-Probado en **un solo teléfono**: Redmi Note 8 (Snapdragon 665, Adreno 610, 4 GB de RAM), con Turnip.
+Probado en dos teléfonos:
+
+- **Galaxy S25 Ultra** (Snapdragon 8 Elite, Adreno 830), con el driver del teléfono: 60 imágenes por segundo a 720p. Con el
+  Turnip incluido la imagen sale rota; el modo automático ya no lo usa en las Adreno 8xx.
+- **Redmi Note 8** (Snapdragon 665, Adreno 610, 4 GB de RAM), con Turnip; la tabla es suya.
 
 | Prueba en partido | Resultado |
 |---|---|

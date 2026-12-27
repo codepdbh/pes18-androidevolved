@@ -47,16 +47,37 @@ final class GpuDrivers {
     }
 
     static String selectedId(Context c) { return GameOptions.prefs(c).getString("gpu_driver", AUTO); }
-    static void select(Context c, String id) { GameOptions.prefs(c).edit().putString("gpu_driver", id).remove("gpu_report").commit(); GpuProfile.forget(); }
+    static void select(Context c, String id) { GameOptions.prefs(c).edit().putString("gpu_driver", id).remove("gpu_report").remove("auto_driver").remove("auto_tried").commit(); GpuProfile.forget(); }
 
     /** El que se va a usar, o null: el del telefono. */
     static Driver active(Context c) {
         String id = selectedId(c);
         if (id.equals(SYSTEM)) return null;
-        if (id.equals(AUTO) || id.equals(BUNDLED)) return bundledFits(c) ? bundled(c) : null;
+        if (id.equals(AUTO)) id = automatic(c);
+        if (id.equals(SYSTEM)) return null;
+        if (id.equals(BUNDLED)) return bundledFits(c) ? bundled(c) : null;
         for (Driver d : imported(c)) if (d.id.equals(id)) return d;
         return null;
     }
+    /** El del modo automatico: el que va mejor en esa GPU o, si ya fallo, el otro. */
+    static String automatic(Context c) {
+        if (!bundledFits(c)) return SYSTEM;
+        return GameOptions.prefs(c).getString("auto_driver", GpuProfile.adreno8(c) ? SYSTEM : BUNDLED);
+    }
+    /** El automatico no ha servido: pasa al otro driver, una sola vez. */
+    static boolean tryOther(Context c) {
+        if (!selectedId(c).equals(AUTO) || !bundledFits(c) || GameOptions.prefs(c).getBoolean("auto_tried", false)) return false;
+        String other = automatic(c).equals(SYSTEM) ? BUNDLED : SYSTEM;
+        GameOptions.prefs(c).edit().putString("auto_driver", other).putBoolean("auto_tried", true).remove("gpu_report").commit();
+        GpuProfile.forget(); return true;
+    }
+    // La partida deja una marca al arrancar y la quita al minuto y medio: si se cierra antes, la culpa puede ser del driver.
+    private static File starting(Context c) { return new File(c.getFilesDir(), "arrancando"); }
+    static void markStarting(Context c, boolean on) {
+        try { if (on) starting(c).createNewFile(); else starting(c).delete(); } catch (IOException ignored) { }
+    }
+    static boolean diedStarting(Context c) { return starting(c).delete(); }
+
     static String describe(Context c) {
         String id = selectedId(c); Driver d = active(c);
         return (id.equals(AUTO) ? "Automático · " : "") + (d == null ? "el del teléfono" : d.name);

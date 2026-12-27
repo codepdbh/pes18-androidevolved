@@ -29,6 +29,12 @@ public final class LauncherActivity extends Activity {
         super.onResume(); refresh();
         String crash = Diagnostics.unreportedCrash(this); if (crash == null) return;
         Diagnostics.acknowledge(this);
+        if (GpuDrivers.diedStarting(this) && GpuDrivers.tryOther(this)) {
+            refresh();
+            new AlertDialog.Builder(this).setTitle("El juego se cerró al arrancar").setMessage("La próxima vez se usará otro driver de la GPU: " + GpuDrivers.describe(this) + ". Vuelve a tocar JUGAR.")
+                .setPositiveButton("Entendido", null).setNeutralButton("Reportar", (d, w) -> report(crash)).show();
+            return;
+        }
         new AlertDialog.Builder(this).setTitle("El juego se cerró").setMessage(crash + ".\n\n¿Quieres enviar las líneas de error a GitHub para que se pueda corregir?")
             .setPositiveButton("Reportar", (d, w) -> report(crash)).setNegativeButton("Ahora no", null).show();
     }
@@ -138,7 +144,11 @@ public final class LauncherActivity extends Activity {
                 .setMessage("Vuelven a su sitio y a su tamaño. Durante el partido puedes moverlos, agrandarlos u ocultarlos con el botón ⚙ de arriba.")
                 .setPositiveButton("Restablecer", (d, w) -> TouchControlsView.forget(this)).setNegativeButton("Cancelar", null).show()));
         options.addView(row("Mando físico", "Se detecta solo", () -> Toast.makeText(this, "Conecta el mando por USB o Bluetooth; los botones táctiles se ocultan al usarlo.", Toast.LENGTH_LONG).show()));
-        if (!probing && GameOptions.prefs(this).getString("gpu_report", "").isEmpty()) probe(false);
+        // El driver automatico puede cambiar con la version: se vuelve a comprobar.
+        android.content.SharedPreferences saved = GameOptions.prefs(this);
+        if (!probing && !BuildConfig.VERSION_NAME.equals(saved.getString("report_version", "")))
+            saved.edit().remove("gpu_report").remove("auto_driver").remove("auto_tried").putString("report_version", BuildConfig.VERSION_NAME).commit();
+        if (!probing && saved.getString("gpu_report", "").isEmpty()) probe(false);
     }
 
     // ---- Mods
@@ -203,6 +213,7 @@ public final class LauncherActivity extends Activity {
             org.json.JSONObject j = new org.json.JSONObject(json); ok = j.optBoolean("loaded") && j.optInt("device") == 0;
             text = ok ? j.optString("gpu") + "\nVulkan " + j.optString("vulkan") + "\n" + j.optString("driver").trim() + "\n\nEl driver funciona."
                     : "El driver «" + GpuDrivers.describe(this) + "» no funciona en este teléfono: " + j.optString("error", "no pudo crear el dispositivo") + ".";
+            if (!(ok && j.optBoolean("descriptorIndexing")) && GpuDrivers.tryOther(this)) { probe(show); return; }   // el automatico prueba el otro
             if (ok && !j.optBoolean("descriptorIndexing")) {
                 text += "\n\nPero le falta «descriptor indexing», que el juego necesita: con este driver no arranca." + (GpuDrivers.bundledFits(this) ? " Elige Turnip." : " Prueba a actualizar el teléfono.") + ""; show = true;
             }

@@ -46,6 +46,8 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
         for (String e : testArguments()) if (e.startsWith("env:")) try { Os.setenv(e.substring(4, e.indexOf('=')), e.substring(e.indexOf('=') + 1), true); } catch (ErrnoException x) { Log.w(TAG, e, x); }
         super.onCreate(state);
         if (mBrokenLibraries) return;
+        // Si se cierra antes de minuto y medio, el lanzador prueba con otro driver (GpuDrivers.tryOther).
+        GpuDrivers.markStarting(this, true); main.postDelayed(() -> GpuDrivers.markStarting(this, false), 90000);
         useWholeScreen();
         useRenderHeight();
         ViewGroup content = findViewById(android.R.id.content);
@@ -105,6 +107,7 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
     @Override protected void onDestroy() {
         main.removeCallbacksAndMessages(null); boolean finishing = isFinishing();
         super.onDestroy();
+        GpuDrivers.markStarting(this, false);
         // El codigo recompilado no se puede arrancar dos veces en el mismo proceso.
         if (finishing) android.os.Process.killProcess(android.os.Process.myPid());
     }
