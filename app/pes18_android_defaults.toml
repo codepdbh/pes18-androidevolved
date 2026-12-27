@@ -26,6 +26,11 @@ renut_post_process_precision = "Game"
 pes18_local_players = 8
 pes18_extra_players_sides = ""
 frame_cap = "60"
+# El partido avanza un sesentavo de segundo por fotograma: con la GPU por debajo de 60 iria a camara lenta. Se simulan
+# todos y se dibujan los que la GPU pueda; como mucho, tres seguidos sin dibujar.
+pes18_frame_skip = 3
+# Un shader nuevo puede tardar 3 s en el driver de un movil: lo que lo usa aparece al estar listo, sin parar el juego.
+pes18_pipeline_wait_ms = 100
 input_xbox_layout = true
 renut_lsfg_mode = 0
 # Con un fotograma de adelanto, los vertices que cambian en cada fotograma se copian al encolar (sin ellas, mallas rotas).

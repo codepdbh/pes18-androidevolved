@@ -222,6 +222,11 @@ struct ReplayConstants {
 extern bool g_group_pointers_verify;
 extern uint64_t g_group_pointer_reads, g_group_pointer_differ;
 
+// pes18_frame_skip (render thread; Video::DecideFrameSkip): this frame's draws, clears, resolves and present are not made.
+extern bool g_skip_frame;
+// Whether the draw being made goes to the match's picture, which is drawn again every frame.
+bool SceneDrawLocked();
+
 // A draw from a device state snapshot (kDeviceSnapshotSize bytes laid out as
 // the guest D3DDevice). Without 'replay', every float constant is the
 // snapshot's.

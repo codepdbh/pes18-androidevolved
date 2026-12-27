@@ -133,6 +133,8 @@ bool SsasrPresentComputeOn();
 bool SsasrPresentComputeCheckOn();
 #endif
 
+extern std::atomic<uint32_t> g_pes18_game_interval;  // (d3d/hooks/state.cpp): 2 = a scene the game itself runs at 30
+
 namespace renut::gpu {
 
 void S4QueueFile(std::filesystem::path path, std::vector<uint8_t> bytes);  // render/draw.cpp (s4ep2_frame_capture)
@@ -207,7 +209,7 @@ void WaitForAndroidWindow(VideoState &s) {
   s.swap_framebuffers.clear();
   s.swap_chain.reset();
   s.swap_chain = s.queue->createSwapChain(
-      plume::RenderSwapChainDesc(window, kPresentFormat, kFramesInFlight + 1, false, kFramesInFlight));
+      plume::RenderSwapChainDesc(window, kPresentFormat, kSwapImages, false, kFramesInFlight));
   s.swap_chain->setVsyncEnabled(REXCVAR_GET(renut_vsync));
   const bool ok = s.swap_chain->resize() && detail::BuildSwapChainTargets(s);
   RGPU_INFO("Swap chain made again on a new surface of {}x{}{}", w, h, ok ? "" : " (failed)");
@@ -1576,6 +1578,54 @@ void Video::NoteGameGamma(const uint8_t *ramp, bool piecewise) {
     g_gamma.ramp = r;
     ++g_gamma.version;
   }
+}
+
+REXCVAR_DEFINE_INT32(pes18_frame_skip, 0, "PES18/GPU",
+                     "The most frames in a row that are simulated but not drawn when the GPU falls behind (0: none). The "
+                     "match keeps its speed below 60 FPS")
+    .range(0, 8);
+namespace {
+std::atomic<uint64_t> g_frames_drawn{0};
+}
+uint64_t FramesDrawn() { return g_frames_drawn.load(std::memory_order_relaxed); }
+
+void Video::DecideFrameSkip() {
+  static uint32_t run = 0;
+  if (!g_skip_frame)
+    g_frames_drawn.fetch_add(1, std::memory_order_relaxed);
+  const uint32_t most = uint32_t(REXCVAR_GET(pes18_frame_skip));
+  // How late the game is against its own rate (60 frames a second, 30 in the scenes it runs at that), forgotten little by little and never more than three frames: a
+  // display of 59.9 Hz or a load must not add up to a skip.
+  static auto last = std::chrono::steady_clock::now();
+  static double behind_ms = 0.0;
+  const auto tick = std::chrono::steady_clock::now();
+  behind_ms = behind_ms * 0.99 + std::chrono::duration<double, std::milli>(tick - last).count() -
+              (::g_pes18_game_interval.load(std::memory_order_relaxed) == 2 ? 1000.0 / 30.0 : 1000.0 / 60.0);
+  behind_ms = std::clamp(behind_ms, 0.0, 50.0);
+  last = tick;
+  uint32_t pending = 0;
+  if (most && run < most && behind_ms > 10.0) {
+    auto &s = State();
+    std::lock_guard lock(s.mutex);
+    // A slot's fence is reset once waited for, so one not submitted yet by the command stage counts as pending too.
+    for (uint32_t i = 0; s.host_ready && i < kFramesInFlight; ++i)
+      pending += s.submitted[i] && !s.queue->isCommandFenceDone(s.fences[i].get());
+  }
+  // The render thread waits for the display's image, so there is never more than one frame waiting here: late and the
+  // GPU still at work is enough. Late with the GPU idle is the CPU's doing, and there a skip gains nothing.
+  g_skip_frame = pending >= 1;
+  static uint32_t frames = 0, skipped = 0;
+  static int64_t since = NowMs();
+  ++frames;
+  skipped += g_skip_frame;
+  if (const int64_t now = NowMs(); now - since >= 10000) {
+    if (skipped)
+      RGPU_INFO("[pes18] frame skip: {:.1f} frames simulated and {:.1f} drawn a second", frames * 1000.0 / double(now - since),
+                (frames - skipped) * 1000.0 / double(now - since));
+    frames = skipped = 0;
+    since = now;
+  }
+  run = g_skip_frame ? run + 1 : 0;
 }
 
 void Video::Present(const PresentImage *image, uint64_t swap) {

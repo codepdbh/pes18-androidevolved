@@ -17,6 +17,7 @@
 
 namespace renut::gpu {
 extern std::atomic<bool> g_android_paused;  // gpu/backend/present.cpp
+uint64_t FramesDrawn();
 }
 
 namespace {
@@ -72,4 +73,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_pes18_androidevolved_NativeBridge_set
 // Los FPS del juego (un fotograma por D3DDevice_Swap), para el contador de la Activity.
 extern "C" JNIEXPORT jfloat JNICALL Java_com_pes18_androidevolved_NativeBridge_fps(JNIEnv *, jclass) {
   return jfloat(renut::frame_stats::Get().fps);
+}
+extern "C" JNIEXPORT jlong JNICALL Java_com_pes18_androidevolved_NativeBridge_framesDrawn(JNIEnv *, jclass) {
+  return jlong(renut::gpu::FramesDrawn());
 }

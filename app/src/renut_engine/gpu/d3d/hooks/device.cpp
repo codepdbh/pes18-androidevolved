@@ -1156,6 +1156,20 @@ void D3DDevice_Swap_hook(u32 device_va, u32 front_buffer, u32 parameters) {
         scaler[i] = i32(u32(p[i]));
   }
   render_thread::QueueFrame([front_buffer, swap_ordinal, scaler] {
+    if (g_skip_frame) [[unlikely]] {  // pes18_frame_skip: nothing drawn, nothing to present; the display keeps the last
+      {
+        std::lock_guard lock(State().mutex);
+        AdvanceTextureFrameLocked();
+        AdvanceStreamCacheFrameLocked();
+      }
+      rex::latency::NotePresented(swap_ordinal);
+      banjo::display_sync::NotePresented(swap_ordinal);
+      Video::DecideFrameSkip();
+      return;
+    }
+    struct Decide {
+      ~Decide() { Video::DecideFrameSkip(); }
+    } decide;
     PresentImage image;
     {
       std::lock_guard lock(State().mutex);

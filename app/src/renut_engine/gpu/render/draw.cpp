@@ -23597,7 +23597,35 @@ inline bool Pgr3CubeFaceSkipped(u32 face) {
 }
 }  // namespace
 
+bool g_skip_frame = false;
+namespace {
+// The match's picture is drawn again every frame, always into targets of these sizes (a census of the resolves). The
+// others hold what the game draws once and keeps: kits (364x720), names and numbers, faces, badges, portraits, the
+// crowd's sheets. Leaving one of those out would leave the player black for the whole match.
+bool SceneTargetsLocked(const u32 *words) {
+  u32 va = 0;
+  for (u32 i = 0; i < 5 && !va; ++i)
+    va = words[i];
+  const HostSurface *s = GetHostSurfaceLocked(va);
+  if (!s)
+    return false;
+  const u32 w = s->width, h = s->height;
+  return (w == 1280 && h >= 720) || (w == 640 && h == 360) || (w == 320 && h == 180) || (w == 80 && h == 45) ||
+         (w == 1 && h == 1) || (w == 1024 && h == 1024 && s->depth);
+}
+const u8 *g_draw_device_state = nullptr;  // the draw being made (SceneDrawLocked)
+}  // namespace
+bool SceneDrawLocked() {
+  if (!g_draw_device_state)
+    return false;
+  u32 words[kResolveTargetWords];
+  ReadResolveTargets(g_draw_device_state, words);
+  return SceneTargetsLocked(words);
+}
 bool DrawStateLocked(const u8 *device_state, const DrawCall &call, const ReplayConstants *replay) {
+  g_draw_device_state = device_state;
+  if (g_skip_frame && SceneDrawLocked()) [[unlikely]]
+    return true;
   static const bool oob_on = REXCVAR_GET(ssasr_oob_triangles);
   if (oob_on && call.indexed && call.count >= 6 && !call.up_indices) [[unlikely]] {
     const u32 count = OobTriangleCount(device_state, call);
@@ -31747,6 +31775,8 @@ void CascadeBeforeClearLocked(HostSurface *s, u32 flags, bool whole);  // ssasr-
 bool CascadeIsSourceLocked(const HostSurface *s);
 void ClearTargetsLocked(const u32 *target_words, const float *viewport, u32 flags, const ClearRect *rect,
                         const float color[4], float depth, u32 stencil) {
+  if (g_skip_frame && target_words && SceneTargetsLocked(target_words)) [[unlikely]]
+    return;
   auto &s = State();
   if (!Video::EnsureCommandListLocked())
     return;
@@ -32661,6 +32691,19 @@ void ResolveTargetsLocked(const u32 *targets, u32 flags, const ClearRect *source
                           u32 dest_texture_va, const d3d::TextureFetchConstant *dest_format,
                           i32 dest_x, i32 dest_y, u32 dest_level, u32 dest_slice,
                           const float clear_color[4], float clear_depth, u32 clear_stencil) {
+  {
+    // A copy of the picture that is not made every frame (the still behind a cut or a menu) is made in a frame left out
+    // too, from the last frame drawn.
+    static std::unordered_map<u32, uint64_t> last;
+    const uint64_t frame = TextureFrameLocked();
+    uint64_t &seen = last[dest_texture_va];
+    const bool each_frame = seen && frame - seen <= 4;
+    seen = frame;
+    if (last.size() > 4096)
+      last.clear();
+    if (g_skip_frame && each_frame && targets && SceneTargetsLocked(targets)) [[unlikely]]
+      return;
+  }
   if (g_crowd.phase == 2) [[unlikely]]
     Pes18CrowdEndLocked();
 #line 31508  // pgo_keep_lines

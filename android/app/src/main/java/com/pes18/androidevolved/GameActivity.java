@@ -22,9 +22,15 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
     private static final String TAG = "PES18";
     private TouchControlsView controls; private LinearLayout toolbar; private TextView fps; private InputManager inputManager;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private long drawnAt, drawnBefore;
     private final Runnable fpsTick = new Runnable() { @Override public void run() {
-        try { fps.setText(String.format(Locale.ROOT, "%.0f FPS", NativeBridge.fps())); } catch (UnsatisfiedLinkError ignored) { }
-        main.postDelayed(this, 500);
+        try {
+            long now = SystemClock.elapsedRealtime(), drawn = NativeBridge.framesDrawn(); float game = NativeBridge.fps();
+            if (drawnAt > 0 && now > drawnAt) fps.setText(String.format(Locale.ROOT, game < 57 ? "%.0f FPS · velocidad %.0f %%" : "%.0f FPS",
+                    (drawn - drawnBefore) * 1000f / (now - drawnAt), Math.min(100, game * 100 / 60)));
+            drawnAt = now; drawnBefore = drawn;
+        } catch (UnsatisfiedLinkError ignored) { }
+        main.postDelayed(this, 1000);
     } };
 
     @Override protected String[] getLibraries() { return new String[] {"SDL3", "main"}; }
@@ -39,6 +45,7 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
         super.onCreate(state);
         if (mBrokenLibraries) return;
         useWholeScreen();
+        useRenderHeight();
         ViewGroup content = findViewById(android.R.id.content);
         controls = new TouchControlsView(this); controls.setHost(this);
         content.addView(controls, new FrameLayout.LayoutParams(-1, -1));
@@ -54,6 +61,17 @@ public final class GameActivity extends SDLActivity implements TouchControlsView
 
     // SDL elige la orientacion segun la ventana; el juego es siempre horizontal.
     @Override public void setOrientationBis(int w, int h, boolean resizable, String hint) { setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); }
+
+    // La superficie tiene la altura a la que dibuja el juego y la amplia el controlador de pantalla, que no gasta GPU: a
+    // 480p en una pantalla de 1080 son 5 ms menos por fotograma en una Adreno 610. Los botones son vistas aparte.
+    private void useRenderHeight() {
+        String r = GameOptions.resolution(this); final int height = Integer.parseInt(r.substring(0, r.length() - 1));
+        mSurface.addOnLayoutChangeListener((v, l, t, rr, b, ol, ot, or, ob) -> {
+            int w = rr - l, h = b - t; if (w <= 0 || h <= 0 || w == or - ol && h == ob - ot) return;
+            if (height >= h) mSurface.getHolder().setSizeFromLayout();
+            else mSurface.getHolder().setFixedSize((w * height / h + 1) & ~1, height);
+        });
+    }
 
     // Toda la pantalla, con el recorte de la camara, y el modo de refresco mas bajo que muestra todos los fotogramas.
     private void useWholeScreen() {

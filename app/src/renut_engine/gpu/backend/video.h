@@ -26,7 +26,16 @@
 
 namespace renut::gpu {
 
+#if defined(__ANDROID__)
+// Three: with pes18_frame_skip a frame is drawn only while the GPU has at most one unfinished, so the slot a submitted
+// frame moves to is always free and the render thread never waits for the GPU.
+constexpr uint32_t kFramesInFlight = 3;
+// The display holds two and gives none back until the GPU finishes the next one: with fewer the acquire waits for the GPU.
+constexpr uint32_t kSwapImages = 6;
+#else
 constexpr uint32_t kFramesInFlight = 2;
+constexpr uint32_t kSwapImages = kFramesInFlight + 1;
+#endif
 constexpr uint32_t kTextureDescriptorCount = 8192;
 // vivapinata-nx: 256 before the families below; asura-nx: 1024 before.
 #if defined(PLUME_DEKO3D)
@@ -437,6 +446,9 @@ public:
   // frame) plus the overlay, submit and present.
   // Port 957: 'swap' (the guest's Swap ordinal; 0: none) asks the present for display_sync's cadence hold just before the image is queued.
   static void Present(const PresentImage *image, uint64_t swap = 0);
+  // pes18_frame_skip (render thread, at a frame's end): whether the next frame is simulated but not drawn. PES moves its
+  // match on a sixtieth of a second a frame, so a GPU below 60 would play it in slow motion.
+  static void DecideFrameSkip();
   // banjo-nx (2026-10-20, banjo_renut_game_gamma): the device's corrected gamma ramp at a Swap (768 big-endian words,
   // red, green, blue: the 10-bit entry << 6, d3d/hooks/device.cpp StoreGamma); the present applies it when the key is
   // on. Any thread.

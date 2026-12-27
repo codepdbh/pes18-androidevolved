@@ -80,6 +80,8 @@ extern "C" char *fake_heap_end;  // banjo-nx (2026-10-28): libnx: the end of the
 
 #include "renut_engine/gpu/backend/backend.h"
 #include "renut_engine/gpu/render/format.h"
+#include "renut_engine/gpu/render/textures.h"  // TextureFrameLocked
+#include "renut_engine/gpu/render/draw.h"  // SceneDrawLocked
 #include "renut_engine/gpu/log.h"
 #include "renut_engine/gpu/guest/resources.h"
 #include "renut_engine/gpu/render/shader_library.h"
@@ -99,6 +101,11 @@ REXCVAR_DEFINE_BOOL(renut_pipeline_list_read_whole, true, "Nuts&Bolts/Graphics",
                     "The pipeline list read in one read (Gears-NX: 1.5 s off a 7.7 MB list's start on the console). "
                     "false: a byte at a time, as before; the same bytes")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+REXCVAR_DEFINE_INT32(pes18_pipeline_wait_ms, -1, "PES18/GPU",
+                     "A scene draw (one with a depth buffer) whose pipeline was never built: the milliseconds a frame waits "
+                     "for it at most; then the draw is left out until a worker has built it. A phone's driver takes up to 3 s "
+                     "over a player's shader. -1: the draw waits for it, however long")
+    .range(-1, 10000);
 REXCVAR_DEFINE_STRING(renut_pipeline_list, "pipeline_list.bin", "Nuts&Bolts/Graphics",
                       "The pipelines the renderer has built, which it builds ahead of use at the "
                       "next start (delete it to start over)");
@@ -864,11 +871,20 @@ std::unique_ptr<plume::RenderPipeline> Build(const PipelineKey &key, const Pipel
   desc.inputElements = layout.input_elements.data();
   desc.inputElementsCount = uint32_t(layout.input_elements.size());
 
+  const auto build_start = std::chrono::steady_clock::now();
   auto pipeline = s.device->createGraphicsPipeline(desc);
+  const auto *vs = static_cast<const ShaderCacheEntry *>(key.vertex_shader);
+  const auto *ps = static_cast<const ShaderCacheEntry *>(key.pixel_shader);
+#if defined(__ANDROID__)
+  // A driver that takes long over a shader freezes the picture: the report must name it.
+  if (const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - build_start)
+                          .count();
+      ms >= 250)
+    RGPU_INFO("[pes18] slow pipeline: {} ms, VS {:016X} PS {:016X}, key {:016X}", ms, vs ? vs->hash : 0,
+              ps ? ps->hash : 0, HashKey(key));
+#endif
   if (GraphicsPipelineCreated(pipeline.get())) {
     // Names the guest shaders in captures.
-    const auto *vs = static_cast<const ShaderCacheEntry *>(key.vertex_shader);
-    const auto *ps = static_cast<const ShaderCacheEntry *>(key.pixel_shader);
     pipeline->setName(fmt::format("vs_{:016x} ps_{:016x}", vs ? vs->hash : 0, ps ? ps->hash : 0));
     return pipeline;
   }
@@ -1964,6 +1980,49 @@ static plume::RenderPipeline *GetPipelineSlow(const PipelineKey &key, const Pipe
   }
   std::unique_ptr<plume::RenderPipeline> pipeline;
   bool claimed = false;
+  // pes18_pipeline_wait_ms. Draws without a depth buffer always wait: they make textures once (kits, faces) and the
+  // picture's last passes, which the game does not draw again.
+  if (const int most = REXCVAR_GET(pes18_pipeline_wait_ms);
+      most >= 0 && key.depth_format != plume::RenderFormat::UNKNOWN && SceneDrawLocked() && !g_spec_failed.contains(hash)) {
+    static uint64_t frame = 0;
+    static int64_t waited_us = 0;
+    static uint64_t left_out = 0;
+    if (const uint64_t now = TextureFrameLocked(); now != frame) {
+      frame = now;
+      waited_us = 0;
+    }
+    SpecState state = SpecialisedPipeline(key, hash, *inputs.layout, pipeline);
+    if (state == SpecState::Pending && waited_us < int64_t(most) * 1000) {
+      const auto start = std::chrono::steady_clock::now();
+      const auto until = start + std::chrono::microseconds(int64_t(most) * 1000 - waited_us);
+      while (state == SpecState::Pending && std::chrono::steady_clock::now() < until) {
+        const uint64_t epoch = g_prebuild_epoch.load(std::memory_order_acquire);
+        {
+          std::unique_lock lock(g_prebuild.mutex);
+          g_prebuild.done.wait_until(lock, until, [epoch] {
+            return g_prebuild.stop || g_prebuild_epoch.load(std::memory_order_relaxed) != epoch;
+          });
+        }
+        state = SpecialisedPipeline(key, hash, *inputs.layout, pipeline);
+      }
+      waited_us += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
+    }
+    if (state == SpecState::Pending) {
+      if (std::has_single_bit(++left_out))
+        RGPU_INFO("[pes18] {} draws left out so far while their pipelines are built (pes18_pipeline_wait_ms)", left_out);
+      kind = 1;
+      memo_epoch = g_prebuild_epoch.load(std::memory_order_acquire);
+      return nullptr;
+    }
+    if (state == SpecState::Ready && pipeline) {
+      g_list.Append(key, hash, *inputs.layout);
+      bucket.push_back({key, std::move(pipeline)});
+      g_last_key = key;
+      g_last_pipeline = bucket.back().pipeline.get();
+      return g_last_pipeline;
+    }
+    g_spec_failed.insert(hash);  // built below, on this thread
+  }
   if (!TakePrebuilt(key, hash, pipeline, claimed)) {
     pipeline = Build(key, inputs);
     if (pipeline && !claimed)

@@ -4470,6 +4470,10 @@ namespace plume {
         }
     }
     
+    bool VulkanCommandQueue::isCommandFenceDone(RenderCommandFence *fence) {
+        return vkGetFenceStatus(device->vk, static_cast<VulkanCommandFence *>(fence)->vk) != VK_NOT_READY;
+    }
+
     void VulkanCommandQueue::waitForCommandFence(RenderCommandFence *fence) {
         assert(fence != nullptr);
 

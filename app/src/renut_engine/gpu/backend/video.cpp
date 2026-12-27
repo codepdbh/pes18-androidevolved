@@ -1827,7 +1827,7 @@ bool Video::CreateHostDevice() {
   // sa2-nx (2026-10-20, sa2_renut_double_buffer): two images, so a finished frame is shown at the next refresh instead
   // of queueing behind one already waiting for it; a frame that misses a refresh then waits a whole one.
   static const bool double_buffer = REXCVAR_GET(pacman_renut_double_buffer);
-  const uint32_t images = double_buffer ? 2u : kFramesInFlight + 1;
+  const uint32_t images = double_buffer ? 2u : kSwapImages;
   // ssasr-nx (2026-12-01, ssasr_present_compute): RGBA8 images on deko3d, which a compute shader can store to (deko3d's
   // render targets take their format from the image: the present and overlay pipelines are the same either way).
 #if defined(PLUME_DEKO3D)
