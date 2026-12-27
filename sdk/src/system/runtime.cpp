@@ -40,6 +40,10 @@ REXCVAR_DEFINE_STRING(game_mods_folder, "mods", "Runtime",
                       "PES18-NX: folder with replacement .cpk files, beside the program (or a full path): those in it, and "
                       "those in each folder inside it (by name, the last one wins). Empty: no mods")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+REXCVAR_DEFINE_STRING(game_mods_off, "", "Runtime",
+                      "Folders of game_mods_folder that are not taken, their names separated by | (the Android launcher's "
+                      "switch of each mod)")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 #line 32  // pgo_keep_lines
 REXCVAR_DEFINE_STRING(user_data_root, "", "Runtime", "Override user data path");
 REXCVAR_DEFINE_STRING(update_data_root, "", "Runtime", "Override update data path");
@@ -117,6 +121,12 @@ X_STATUS Runtime::Setup(RuntimeConfig config) {
     Shutdown();
     return status;
   };
+
+#if REX_PLATFORM_ANDROID
+  // Memoria compartida (ASharedMemory) y ayudas de pthread de bionic, antes de usar ninguna.
+  memory::AndroidInitialize();
+  thread::AndroidInitialize();
+#endif
 
   // Initialize SEH exception support for hardware exception handling
   rex::initialize_seh();
@@ -301,6 +311,11 @@ void Runtime::Shutdown() {
   file_system_.reset();
   memory_.reset();
 
+#if REX_PLATFORM_ANDROID
+  thread::AndroidShutdown();
+  memory::AndroidShutdown();
+#endif
+
   rex::perf::Profiler::Shutdown();
   setup_complete_ = false;
 }
@@ -360,7 +375,8 @@ bool Runtime::SetupVfs() {
     if (std::filesystem::is_directory(mods, ec) && !ec) {
       std::vector<std::filesystem::path> folders{mods};
       for (const auto& info : rex::filesystem::ListFiles(mods))
-        if (info.type == rex::filesystem::FileInfo::Type::kDirectory)
+        if (info.type == rex::filesystem::FileInfo::Type::kDirectory &&
+            ("|" + REXCVAR_GET(game_mods_off) + "|").find("|" + rex::path_to_utf8(info.name) + "|") == std::string::npos)
           folders.push_back(mods / info.name);
       std::sort(folders.begin(), folders.end());
       size_t count = 0;

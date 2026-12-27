@@ -4,6 +4,16 @@ This port is built on the work of other projects. Their licenses apply to their 
 derived from it. New code written for this port is copyright (c) 2026 ChanseyIsTheBest and is under the license of the
 folder it is in (see below).
 
+## The Android port
+
+| Project | Used for | License |
+|---|---|---|
+| [PES18-NX](https://github.com/JohnJames29/PES18-NX) by JohnJames29 | The Nintendo Switch port this one starts from: everything outside the rows below | GPL-3.0 |
+| [nfsmw-android](https://github.com/codepdbh/nfsmw-android) by codepdbh | The SDK's Android layer (surface, driver loading, touch pad), the core placement and the launcher's structure | GPL-3.0; the SDK parts BSD-3-Clause |
+| [libadrenotools](https://github.com/bylaws/libadrenotools) by Billy Laws, with [liblinkernsbypass](https://github.com/bylaws/liblinkernsbypass) | Loading a GPU driver of the user's choice (`sdk/thirdparty/libadrenotools`) | BSD-2-Clause |
+| [Mesa](https://mesa3d.org) Turnip 27.0.0-devel (483aff363b) | The Vulkan driver for Adreno in the app (`android/app/src/main/assets/drivers/turnip.zip`) | MIT |
+| [SDL 3](https://libsdl.org) | Window, sound, gamepads and the Android activity (`sdk/thirdparty/sdl3`) | Zlib |
+
 ## Projects this port is derived from
 
 | Project | Used for | License |

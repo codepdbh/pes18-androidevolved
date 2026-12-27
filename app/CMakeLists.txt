@@ -73,6 +73,10 @@ endif()
 if(REXGLUE_PLATFORM_SWITCH)
     set(REXGLUE_OUTPUT_IN_BUILD ON CACHE BOOL "The SDK's libraries and tools in this build folder")
 endif()
+if(ANDROID)
+    # Lo que falta en la libc++ del NDK, tambien para la app y el codigo generado (sdk/CMakeLists.txt lo pone en el SDK).
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/../sdk/include/rex/compat/android_libcxx.h>")
+endif()
 # sasrt-nx (2026-11-11, port 71): the SDK's small helpers forced inline (sdk/include/rex/ppc/diet_ops.h,
 # REX_SMALL_HELPER). Before the SDK's targets (generated/rexglue.cmake adds them), so the switch reaches them too.
 option(SASRT_FORCE_INLINE_HELPERS "The SDK's one-instruction helpers forced inline (OFF: REX_NO_FORCED_HELPERS)" ON)
@@ -132,7 +136,7 @@ endif()
 # about 1.2 million a second on the PC; blur-nx's console +4.6 % fps). OFF by default in the PC build, which stays
 # exact: the census counts what the Switch build changes only where the mode still switches
 # (tools/cg13_census.ps1). An existing build folder keeps its cached value: -DBLUR_FPCR_ONE_MODE=ON / OFF changes it.
-if(REXGLUE_PLATFORM_SWITCH)
+if(REXGLUE_PLATFORM_SWITCH OR ANDROID)  # Android: AArch64, el mismo coste de "msr fpcr"
     set(_blur_fpcr_one_mode_default ON)
 else()
     set(_blur_fpcr_one_mode_default OFF)
@@ -465,7 +469,7 @@ include(generated/rexglue.cmake)
 # wins. Without the precompiled header: GCC does not use a PCH made with optimisation in an -O0 file ("__OPTIMIZE__ not
 # defined"); renut_init.h includes renut_pch.h itself. LTO keeps each function's own level. OFF: as before.
 option(BANJO_REGISTER_O0 "Switch: the function registration file at -O0, without the PCH (build time)" ON)
-if(BANJO_REGISTER_O0 AND REXGLUE_PLATFORM_SWITCH AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/generated/renut_register.cpp")
+if(BANJO_REGISTER_O0 AND (REXGLUE_PLATFORM_SWITCH OR ANDROID) AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/generated/renut_register.cpp")
     set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/generated/renut_register.cpp" APPEND PROPERTY COMPILE_OPTIONS -O0)
     set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/generated/renut_register.cpp" PROPERTY SKIP_PRECOMPILE_HEADERS ON)
 endif()
@@ -613,6 +617,15 @@ if(REXGLUE_PLATFORM_SWITCH)
         src/banjo_pgo.cpp
         # A BOLT-instrumented NRO's counter dumps (tools/switch/bolt; does nothing in any other build).
         src/renut_bolt.cpp)
+elseif(ANDROID)
+    # Android: sin raton ni teclado del juego; el tactil y los mandos entran por SDL (sdk/src/input/sdl).
+    list(APPEND RENUT_SOURCES
+        src/renut_engine/mnk_controls_switch.cpp
+        src/me/me_pc_stubs.cpp
+        src/android/android_glue.cpp
+        src/android/android_perf.cpp)
+    list(REMOVE_ITEM RENUT_SOURCES src/pes18_boot_splash.cpp)
+    list(APPEND RENUT_SOURCES src/android/boot_splash_none.cpp)
 else()
     list(APPEND RENUT_SOURCES src/renut_engine/mnk_controls.cpp
         # Switch profiler counters the native renderer calls (no-ops on PC).
@@ -624,6 +637,10 @@ endif()
 if(WIN32)
 list(APPEND RENUT_SOURCES icon/app.rc)
     add_executable(renut WIN32 ${RENUT_SOURCES})
+elseif(ANDROID)
+    # SDLActivity carga libmain.so y llama a SDL_main.
+    add_library(renut SHARED ${RENUT_SOURCES})
+    set_target_properties(renut PROPERTIES OUTPUT_NAME main)
 else()
     add_executable(renut ${RENUT_SOURCES})
 endif()
@@ -632,6 +649,8 @@ endif()
 # output runs every time; the script leaves the header alone when the commit is the same).
 if(REXGLUE_PLATFORM_SWITCH)
     set(RENUT_BUILD_KIND "switch")
+elseif(ANDROID)
+    set(RENUT_BUILD_KIND "android")
 else()
     set(RENUT_BUILD_KIND "pc")
 endif()
@@ -657,7 +676,11 @@ set_source_files_properties(src/build_stamp.cpp PROPERTIES SKIP_PRECOMPILE_HEADE
 # GPU_PLUGINS stages the emulated-GPU backend (rexgpu-xenos.dll) next to the exe.
 # It is only used when the gpu_plugin cvar is "xenos"; empty means no GPU at all
 # (the game runs but the screen stays black).
-rexglue_setup_target(renut GPU_PLUGINS xenos)
+if(ANDROID)
+    rexglue_setup_target(renut)  # solo el renderizador nativo: sin el complemento de la GPU emulada
+else()
+    rexglue_setup_target(renut GPU_PLUGINS xenos)
+endif()
 
 # ssasr-nx (2026-11-27): the generated code's pch includes src/title_midasm_hooks.h when a port has one
 # (sdk/resources/templates/codegen/pch_h.inja: its title's mid-asm hook functions).
@@ -791,7 +814,7 @@ if(BANJO_GENERATED_MATH_FLAGS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         set_property(SOURCE ${BANJO_HOT_SOURCES} APPEND PROPERTY COMPILE_OPTIONS -fno-trapping-math)
     endif()
 endif()
-if(NOT REXGLUE_PLATFORM_SWITCH)
+if(NOT REXGLUE_PLATFORM_SWITCH AND NOT ANDROID)
     set_property(SOURCE ${BANJO_HOT_SOURCES} APPEND PROPERTY COMPILE_DEFINITIONS REX_DIET_CENSUS_ON)
 endif()
 # sasrt-nx (2026-11-11, port 74; its machine-copy ideas 57, 47, 52 and 39): switches of the localized copies
@@ -904,7 +927,7 @@ message(STATUS "renut: merged vector loads ${THEFT4_HOT_MERGED_LOADS} (THEFT4_HO
 # An existing folder keeps its cached value (cmake -DSASRT_HOT_GUARD_FORMS=ON|OFF <folder>; build_switch.bat's
 # GUARD_FORMS). The running forms' code is the same either way. The definition goes on the files that compile copies
 # (BANJO_HOT_SOURCES; sasrt-nx puts it on its whole target), so a change compiles only those again.
-if(REXGLUE_PLATFORM_SWITCH)
+if(REXGLUE_PLATFORM_SWITCH OR ANDROID)
     set(_sasrt_hot_guard_forms_default OFF)
 else()
     set(_sasrt_hot_guard_forms_default ON)
@@ -936,7 +959,7 @@ message(STATUS "renut: localized copies' guard forms ${SASRT_HOT_GUARD_FORMS} (S
 # build_switch.bat's IN_PLACE). The two forms compile to different code: each has its own PGO profile
 # (BANJO_PGO_DIR, BANJO_PGO_DIR_IN_PLACE below). sasrt-nx's list option `inplace_only` (small copies compiled in place
 # only) is not taken: sasrt-nx looked at it and dropped it.
-if(REXGLUE_PLATFORM_SWITCH AND NOT SASRT_HOT_GUARD_FORMS)
+if((REXGLUE_PLATFORM_SWITCH OR ANDROID) AND NOT SASRT_HOT_GUARD_FORMS)
     set(_sasrt_hot_in_place_default ON)
 else()
     set(_sasrt_hot_in_place_default OFF)
@@ -1187,12 +1210,12 @@ endif()
 if(NOT BANJO_GEN_STORE_CARDS)
     list(APPEND _banjo_round_definitions REX_STORE_CARDS_OFF)
 endif()
-if(NOT REXGLUE_PLATFORM_SWITCH)
+if(NOT REXGLUE_PLATFORM_SWITCH AND NOT ANDROID)
     list(APPEND _banjo_round_definitions REX_R1_CHECK REX_LR_WRITE_SAME_CHECK)
 endif()
 # PC builds of the game code count the executions of the any-mode float helpers (rex/ppc/diet_ops.h), for
 # banjo_diag_runtime_census; nothing on the Switch.
-if(NOT REXGLUE_PLATFORM_SWITCH AND TARGET renut_recomp)
+if(NOT REXGLUE_PLATFORM_SWITCH AND NOT ANDROID AND TARGET renut_recomp)
     target_compile_definitions(renut_recomp PRIVATE REX_DIET_CENSUS_ON)
 endif()
 if(REXGLUE_PLATFORM_SWITCH)
@@ -1791,6 +1814,55 @@ if(REXGLUE_PLATFORM_SWITCH)
         AUTHOR "JohnJames"  # the user (2026-12-21): creator JohnJames, version v0.90.0, their icon
         VERSION "0.98.0"
         ${RENUT_ICON_ARG})
+endif()
+
+if(ANDROID)
+    # Android: los ajustes fijos (app/pes18_android_defaults.toml) compilados dentro y el pes18.toml del jugador, como en
+    # la Switch. El lanzador pasa por la linea de ordenes lo que se elige alli (carpetas, driver, resolucion).
+    set(KATAMARI_BUILTIN_CONFIG ON)
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/pes18_android_defaults.toml" KATAMARI_BUILTIN_TEXT)
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/pes18_android.toml" KATAMARI_PLAYER_TEXT)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/src/katamari_builtin_config.h.in"
+                   "${CMAKE_CURRENT_BINARY_DIR}/builtin_config/katamari_builtin_config.h" @ONLY)
+    target_include_directories(renut PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/builtin_config")
+    target_compile_definitions(renut PRIVATE KATAMARI_BUILTIN_CONFIG=1)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+                 "${CMAKE_CURRENT_SOURCE_DIR}/pes18_android_defaults.toml" "${CMAKE_CURRENT_SOURCE_DIR}/pes18_android.toml")
+
+    target_link_libraries(renut PRIVATE android log)
+    target_link_options(renut PRIVATE "-Wl,-z,max-page-size=16384" -Wl,--gc-sections -Wl,--icf=safe -Wl,--build-id)
+    # libmain y librexruntime llevan FFmpeg cada una: sus simbolos de ensamblador no deben cruzarse.
+    foreach(_android_target renut rexruntime)
+        if(TARGET ${_android_target})
+            target_link_options(${_android_target} PRIVATE "LINKER:--exclude-libs,liblibavcodec.a:liblibavutil.a")
+        endif()
+    endforeach()
+    if(TARGET SDL3-shared)
+        set_target_properties(SDL3-shared PROPERTIES OUTPUT_NAME SDL3 DEBUG_POSTFIX "" RELEASE_POSTFIX ""
+                              RELWITHDEBINFO_POSTFIX "" MINSIZEREL_POSTFIX "")
+    endif()
+    add_dependencies(renut main_hook file_redirect_hook gsl_alloc_hook hook_impl)
+
+    # La prueba del driver que hace el lanzador, sin arrancar el juego.
+    add_library(pes18_probe SHARED "${CMAKE_CURRENT_SOURCE_DIR}/../android/app/src/main/cpp/gpu_probe.cpp")
+    target_include_directories(pes18_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/plume/contrib/Vulkan-Headers/include"
+                               "${REXSDK_DIR}/include")
+    target_link_libraries(pes18_probe PRIVATE rex_android_gpu_driver log dl)
+    target_link_options(pes18_probe PRIVATE "-Wl,-z,max-page-size=16384")
+    add_dependencies(renut pes18_probe)
+
+    # ThinLTO del juego y de la app (las funciones del juego se incluyen unas en otras entre archivos).
+    option(RENUT_ANDROID_LTO "ThinLTO del codigo del juego y de la app (Android)" OFF)
+    if(RENUT_ANDROID_LTO)
+        foreach(_android_target renut_recomp renut banjo_renut_gpu plume)
+            if(TARGET ${_android_target})
+                target_compile_options(${_android_target} PRIVATE -flto=thin)
+            endif()
+        endforeach()
+        set(RENUT_ANDROID_LTO_JOBS "6" CACHE STRING "Trabajos del enlace ThinLTO")
+        target_link_options(renut PRIVATE -flto=thin "-Wl,--thinlto-jobs=${RENUT_ANDROID_LTO_JOBS}"
+                            "-Wl,--thinlto-cache-dir=${CMAKE_BINARY_DIR}/thinlto-cache")
+    endif()
 endif()
 
 # PC: line tables (CodeView) and a PDB, so the sampling profiler's addresses (nfsmw_perfil_pc) and crashes can be

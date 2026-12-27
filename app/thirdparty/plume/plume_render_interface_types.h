@@ -1850,6 +1850,9 @@ namespace plume {
         // Geometry shaders.
         bool geometryShader = false;
 
+        // Android: clip distances in the vertex shader (Vulkan's shaderClipDistance).
+        bool shaderClipDistance = true;
+
         // Raytracing.
         bool raytracing = false;
         bool raytracingStateUpdate = false;

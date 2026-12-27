@@ -119,4 +119,8 @@ private:
   uint64_t chunks_tried_ = 0;
 };
 
+// kPackedSets (render/pipeline.h): the set of a draw's three constant buffers, at the buffers of these uploads.
+plume::RenderDescriptorSet *PackedConstantsSet(const UploadAllocation &vs, const UploadAllocation &ps,
+                                               const UploadAllocation &shared);
+
 } // namespace renut::gpu

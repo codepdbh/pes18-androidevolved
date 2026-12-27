@@ -9,6 +9,7 @@
 #define VOLK_IMPLEMENTATION 
 
 #include "plume_vulkan.h"
+#include "plume_bc_decode.h"
 
 #include <algorithm>
 #include <cmath>
@@ -375,6 +376,38 @@ namespace plume {
         return (value + powerOf2Alignment - 1) & ~(powerOf2Alignment - 1);
     }
 
+    // Set when the GPU cannot sample BC1-BC5: those formats are created as RGBA8 / R8 / RG8 and decoded on upload.
+    static bool g_emulateBc = false;
+
+    static bc::Codec toBcCodec(RenderFormat format) {
+        switch (format) {
+        case RenderFormat::BC1_TYPELESS:
+        case RenderFormat::BC1_UNORM:
+        case RenderFormat::BC1_UNORM_SRGB:
+            return bc::Codec::BC1;
+        case RenderFormat::BC2_TYPELESS:
+        case RenderFormat::BC2_UNORM:
+        case RenderFormat::BC2_UNORM_SRGB:
+            return bc::Codec::BC2;
+        case RenderFormat::BC3_TYPELESS:
+        case RenderFormat::BC3_UNORM:
+        case RenderFormat::BC3_UNORM_SRGB:
+            return bc::Codec::BC3;
+        case RenderFormat::BC4_TYPELESS:
+        case RenderFormat::BC4_UNORM:
+            return bc::Codec::BC4;
+        case RenderFormat::BC4_SNORM:
+            return bc::Codec::BC4S;
+        case RenderFormat::BC5_TYPELESS:
+        case RenderFormat::BC5_UNORM:
+            return bc::Codec::BC5;
+        case RenderFormat::BC5_SNORM:
+            return bc::Codec::BC5S;
+        default:
+            return bc::Codec::None;
+        }
+    }
+
     VkFormat toVk(RenderFormat format) {
         switch (format) {
         case RenderFormat::UNKNOWN:
@@ -491,35 +524,35 @@ namespace plume {
         case RenderFormat::R8_SINT:
             return VK_FORMAT_R8_SINT;
         case RenderFormat::BC1_TYPELESS:
-            return VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8B8A8_UNORM : VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
         case RenderFormat::BC1_UNORM:
-            return VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8B8A8_UNORM : VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
         case RenderFormat::BC1_UNORM_SRGB:
-            return VK_FORMAT_BC1_RGBA_SRGB_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_BC1_RGBA_SRGB_BLOCK;
         case RenderFormat::BC2_TYPELESS:
-            return VK_FORMAT_BC2_UNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8B8A8_UNORM : VK_FORMAT_BC2_UNORM_BLOCK;
         case RenderFormat::BC2_UNORM:
-            return VK_FORMAT_BC2_UNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8B8A8_UNORM : VK_FORMAT_BC2_UNORM_BLOCK;
         case RenderFormat::BC2_UNORM_SRGB:
-            return VK_FORMAT_BC2_SRGB_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_BC2_SRGB_BLOCK;
         case RenderFormat::BC3_TYPELESS:
-            return VK_FORMAT_BC3_UNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8B8A8_UNORM : VK_FORMAT_BC3_UNORM_BLOCK;
         case RenderFormat::BC3_UNORM:
-            return VK_FORMAT_BC3_UNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8B8A8_UNORM : VK_FORMAT_BC3_UNORM_BLOCK;
         case RenderFormat::BC3_UNORM_SRGB:
-            return VK_FORMAT_BC3_SRGB_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_BC3_SRGB_BLOCK;
         case RenderFormat::BC4_TYPELESS:
-            return VK_FORMAT_BC4_UNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8_UNORM : VK_FORMAT_BC4_UNORM_BLOCK;
         case RenderFormat::BC4_UNORM:
-            return VK_FORMAT_BC4_UNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8_UNORM : VK_FORMAT_BC4_UNORM_BLOCK;
         case RenderFormat::BC4_SNORM:
-            return VK_FORMAT_BC4_SNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8_SNORM : VK_FORMAT_BC4_SNORM_BLOCK;
         case RenderFormat::BC5_TYPELESS:
-            return VK_FORMAT_BC5_UNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8_UNORM : VK_FORMAT_BC5_UNORM_BLOCK;
         case RenderFormat::BC5_UNORM:
-            return VK_FORMAT_BC5_UNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8_UNORM : VK_FORMAT_BC5_UNORM_BLOCK;
         case RenderFormat::BC5_SNORM:
-            return VK_FORMAT_BC5_SNORM_BLOCK;
+            return g_emulateBc ? VK_FORMAT_R8G8_SNORM : VK_FORMAT_BC5_SNORM_BLOCK;
         case RenderFormat::BC6H_TYPELESS:
             return VK_FORMAT_BC6H_UFLOAT_BLOCK;
         case RenderFormat::BC6H_UF16:
@@ -1323,6 +1356,10 @@ namespace plume {
             imageInfo.flags |= VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
         }
 
+        if (g_emulateBc && (toBcCodec(desc.format) != bc::Codec::None)) {
+            imageInfo.flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT; // Viewed as UNORM and as SRGB.
+        }
+
         imageFormat = imageInfo.format;
         fillSubresourceRange();
 
@@ -1828,6 +1865,12 @@ namespace plume {
 
         for (uint32_t i = 0; i < desc.inputElementsCount; i++) {
             const RenderInputElement &inputElement = desc.inputElements[i];
+            // Phones usually have 16 attributes: a shader with more is not drawn (its pipeline would crash the driver).
+            if (inputElement.location >= device->physicalDeviceProperties.limits.maxVertexInputAttributes) {
+                fprintf(stderr, "Pipeline with vertex attribute %u of %u refused.\n", inputElement.location, device->physicalDeviceProperties.limits.maxVertexInputAttributes);
+                return;
+            }
+
             VkVertexInputAttributeDescription attribute = {};
             attribute.location = inputElement.location;
             attribute.binding = inputElement.slotIndex;
@@ -3370,6 +3413,13 @@ namespace plume {
         resetStateCache();
         vkResetCommandBuffer(vk, 0);
 
+        // The list's last submission has completed: its decoded textures' staging memory is free. One chunk is kept.
+        if (decodeChunks.size() > 1) {
+            decodeChunks.erase(decodeChunks.begin(), decodeChunks.end() - 1);
+        }
+
+        decodeUsed = 0;
+
         VkCommandBufferBeginInfo beginInfo = {};
         beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
         beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -3875,6 +3925,69 @@ namespace plume {
         vkCmdCopyBuffer(vk, interfaceSrcBuffer->vk, interfaceDstBuffer->vk, 1, &bufferCopy);
     }
 
+    // Decodes the blocks of an upload buffer to a staging buffer of this list and copies the texels from there.
+    void VulkanCommandList::copyDecodedBlocks(const VulkanTexture *dstTexture, const RenderTextureCopyLocation &dstLocation, const VulkanBuffer *srcBuffer, const RenderTextureCopyLocation &srcLocation, uint32_t dstX, uint32_t dstY, uint32_t dstZ) {
+        const bc::Codec codec = toBcCodec(dstTexture->desc.format);
+        const auto &footprint = srcLocation.placedFootprint;
+        const uint8_t *src = static_cast<const uint8_t *>(srcBuffer->allocationInfo.pMappedData);
+        if (src == nullptr) {
+            static std::atomic<bool> reported{ false };
+            if (!reported.exchange(true)) {
+                fprintf(stderr, "BC texture copied from a buffer the CPU cannot read: left undecoded.\n");
+            }
+
+            return;
+        }
+
+        const uint32_t mip = dstLocation.subresource.mipLevel;
+        const uint32_t mipWidth = std::max(1u, uint32_t(dstTexture->desc.width) >> mip);
+        const uint32_t mipHeight = std::max(1u, uint32_t(dstTexture->desc.height) >> mip);
+        if ((dstX >= mipWidth) || (dstY >= mipHeight)) {
+            return;
+        }
+
+        const uint32_t width = std::min(footprint.width, mipWidth - dstX);
+        const uint32_t height = std::min(footprint.height, mipHeight - dstY);
+        const uint32_t depth = std::max(1u, footprint.depth);
+        const uint32_t srcRowBytes = ((footprint.rowWidth + 3) / 4) * bc::blockBytes(codec);
+        const uint64_t srcSliceBytes = uint64_t(srcRowBytes) * ((footprint.height + 3) / 4);
+        const uint64_t sliceBytes = uint64_t(width) * height * bc::texelBytes(codec);
+        const uint64_t bytes = sliceBytes * depth;
+
+        constexpr uint64_t ChunkBytes = 4ull << 20;
+        uint64_t offset = (decodeUsed + 15) & ~15ull;
+        if (decodeChunks.empty() || (offset + bytes > decodeChunks.back()->desc.size)) {
+            decodeChunks.emplace_back(std::make_unique<VulkanBuffer>(queue->device, nullptr, RenderBufferDesc::UploadBuffer(std::max(ChunkBytes, bytes))));
+            offset = 0;
+        }
+
+        VulkanBuffer *staging = decodeChunks.back().get();
+        uint8_t *dst = static_cast<uint8_t *>(staging->allocationInfo.pMappedData);
+        if (dst == nullptr) {
+            decodeChunks.pop_back();
+            decodeUsed = decodeChunks.empty() ? 0 : decodeChunks.back()->desc.size;
+            return;
+        }
+
+        for (uint32_t z = 0; z < depth; z++) {
+            bc::image(codec, src + footprint.offset + z * srcSliceBytes, srcRowBytes, dst + offset + z * sliceBytes, width, height);
+        }
+
+        const RenderRange written(offset, offset + bytes);
+        staging->unmap(0, &written);
+        decodeUsed = offset + bytes;
+
+        VkBufferImageCopy imageCopy = {};
+        imageCopy.bufferOffset = offset;
+        imageCopy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        imageCopy.imageSubresource.baseArrayLayer = dstLocation.subresource.arrayIndex;
+        imageCopy.imageSubresource.layerCount = 1;
+        imageCopy.imageSubresource.mipLevel = mip;
+        imageCopy.imageOffset = { int32_t(dstX), int32_t(dstY), int32_t(dstZ) };
+        imageCopy.imageExtent = { width, height, depth };
+        vkCmdCopyBufferToImage(vk, staging->vk, dstTexture->vk, toImageLayout(dstTexture->textureLayout), 1, &imageCopy);
+    }
+
     void VulkanCommandList::copyTextureRegion(const RenderTextureCopyLocation &dstLocation, const RenderTextureCopyLocation &srcLocation, uint32_t dstX, uint32_t dstY, uint32_t dstZ, const RenderBox *srcBox) {
         endActiveRenderPass();
         
@@ -3888,6 +4001,11 @@ namespace plume {
         if ((dstLocation.type == RenderTextureCopyType::SUBRESOURCE) && (srcLocation.type == RenderTextureCopyType::PLACED_FOOTPRINT)) {
             assert(dstTexture != nullptr);
             assert(srcBuffer != nullptr);
+
+            if (g_emulateBc && (toBcCodec(dstTexture->desc.format) != bc::Codec::None)) {
+                copyDecodedBlocks(dstTexture, dstLocation, srcBuffer, srcLocation, dstX, dstY, dstZ);
+                return;
+            }
 
             const uint32_t blockWidth = RenderFormatBlockWidth(dstTexture->desc.format);
             VkBufferImageCopy imageCopy = {};
@@ -4888,6 +5006,16 @@ namespace plume {
 
         // Fill capabilities.
         capabilities.geometryShader = deviceFeatures.features.geometryShader;
+        capabilities.shaderClipDistance = deviceFeatures.features.shaderClipDistance;
+        g_emulateBc = !deviceFeatures.features.textureCompressionBC;
+        if (const char *force = std::getenv("PLUME_EMULATE_BC"); (force != nullptr) && (force[0] == '1')) {
+            g_emulateBc = true;
+        }
+
+        if (g_emulateBc) {
+            fprintf(stderr, "BC textures are decoded on the CPU.\n");
+        }
+
         capabilities.raytracing = rayTracingSupported;
         capabilities.raytracingStateUpdate = false;
         capabilities.sampleLocations = (sampleLocationProperties.sampleLocationSampleCounts != 0);
@@ -5108,7 +5236,14 @@ namespace plume {
     }
 
     std::unique_ptr<RenderPipeline> VulkanDevice::createGraphicsPipeline(const RenderGraphicsPipelineDesc &desc) {
-        return std::make_unique<VulkanGraphicsPipeline>(this, desc);
+        auto pipeline = std::make_unique<VulkanGraphicsPipeline>(this, desc);
+#   if defined(__ANDROID__)
+        if (pipeline->vk == VK_NULL_HANDLE) {
+            return nullptr; // The caller skips its draws; binding a null pipeline crashes the driver.
+        }
+#   endif
+
+        return pipeline;
     }
 
     std::unique_ptr<RenderPipeline> VulkanDevice::createRaytracingPipeline(const RenderRaytracingPipelineDesc &desc, const RenderPipeline *previousPipeline) {
@@ -5394,6 +5529,13 @@ namespace plume {
 
     // VulkanInterface
 
+#if defined(__ANDROID__)
+    static PFN_vkGetInstanceProcAddr AndroidVulkanLoader = nullptr;
+    void SetAndroidVulkanLoader(void *getInstanceProcAddr) {
+        AndroidVulkanLoader = reinterpret_cast<PFN_vkGetInstanceProcAddr>(getInstanceProcAddr);
+    }
+#endif
+
 #if PLUME_SDL_VULKAN_ENABLED
     VulkanInterface::VulkanInterface(RenderWindow sdlWindow) {
 #else
@@ -5418,6 +5560,22 @@ namespace plume {
             return;
         }
         VkResult res = VK_SUCCESS;
+#elif defined(__ANDROID__)
+        // Android: el driver elegido en el lanzador (Turnip u otro, con adrenotools) o el del sistema.
+        VkResult res = VK_ERROR_INITIALIZATION_FAILED;
+        if (AndroidVulkanLoader != nullptr) {
+            volkInitializeCustom(AndroidVulkanLoader);
+            if (vkCreateInstance != nullptr) {
+                res = VK_SUCCESS;
+            }
+        }
+        else {
+            res = volkInitialize();
+        }
+        if (res != VK_SUCCESS) {
+            fprintf(stderr, "Vulkan loader failed with error code 0x%X.\n", res);
+            return;
+        }
 #else
         VkResult res = volkInitialize();
         if (res != VK_SUCCESS) {

@@ -5,14 +5,19 @@
 #include <rex/filesystem.h>
 #include <rex/platform.h>
 #include <rex/rex_app.h>
+// Escritorio (Windows / Linux): asistente de carpetas y teclado con raton. Ni la Switch ni Android los llevan.
+#define RENUT_DESKTOP (!REX_PLATFORM_SWITCH && !REX_PLATFORM_ANDROID)
 #include "renut_engine/overlays/fps_overlay_dialog.h"
 #include "renut_engine/renut_logging.h"
 #include "renut_engine/overlays/renut_logging_overlay.h"
-#if !REX_PLATFORM_SWITCH
+#if RENUT_DESKTOP
 #include "renut_engine/overlays/path_setup_wizard.h"
 #include "renut_engine/overlays/mnk_controls_dialog.h"
 #endif
 #include "renut_engine/mnk_controls.h"
+#if REX_PLATFORM_ANDROID
+#include "android/android_perf.h"
+#endif
 #include "renut_engine/Timer.h"
 #include "renut_engine/Fps.h"
 #include "renut_engine/perf/frame_stats.h"  // port 430 (Theft4-NX U22): the debug overlay's frame statistics
@@ -44,7 +49,7 @@ namespace blur::small_alloc {
 void Enable();  // blur-nx (2026-11-17, #220; renut-ultimate port 151): src/blur_small_alloc.cpp, after setup
 }
 #include "native/nfsmw_nativo_captura.h"
-#if !REX_PLATFORM_SWITCH
+#if RENUT_DESKTOP
 #include "profiler/nfsmw_perfil_pc.h"
 #endif
 #include <rex/ui/window.h>
@@ -184,7 +189,7 @@ public:
         // PES18-NX (2026-12-22): the boot splash, over everything until the game's own opening (pes18_boot_splash).
         pes18::BootSplashStart(immediate_drawer());
 #line 185  // pgo_keep_lines
-#if !REX_PLATFORM_SWITCH
+#if RENUT_DESKTOP
         path_wizard_ = new PathSetupWizard(drawer);
         drawer->AddDialog(path_wizard_);
 
@@ -201,6 +206,9 @@ public:
     // when config.graphics is empty).
     void OnPreSetup(rex::RuntimeConfig& config) override {
         banjo::ApplyMasterSwitches();
+#if REX_PLATFORM_ANDROID
+        pes18::android::ApplyBigCores();
+#endif
         pes18::PromptsInstall();  // PES18-NX (2026-12-26)
 #line 202  // pgo_keep_lines
 #if REX_PLATFORM_SWITCH
@@ -322,7 +330,7 @@ public:
             const auto* graphics = rt ? rt->graphics_system() : nullptr;
             return graphics ? graphics->presenter() : nullptr;
         });
-#if !REX_PLATFORM_SWITCH
+#if RENUT_DESKTOP
         // Sampling CPU profiler for PC tests (nfsmw_perfil_pc_desde_s; off by default).
         nfsmw::perfil_pc::Arrancar();
 #endif
@@ -375,7 +383,7 @@ public:
         census_stop_.store(true, std::memory_order_relaxed);
         if (census_reporter_.joinable()) census_reporter_.join();
         if (apm_thread_.joinable()) apm_thread_.join();
-#if !REX_PLATFORM_SWITCH
+#if RENUT_DESKTOP
         mnk_dialog_.reset();
 #endif
 #if BANJO_RENUT_RENDERER
@@ -383,7 +391,7 @@ public:
 #endif
         banjo::pc_profiler::Stop();
         nfsmw::captura::Parar();
-#if !REX_PLATFORM_SWITCH
+#if RENUT_DESKTOP
         nfsmw::perfil_pc::Parar();
 #endif
         renut::mnk::DetachWindow();
@@ -420,7 +428,7 @@ public:
         renut::dlc::SetUserDataRoot(paths.user_data_root);  // the folder the DLC installer checks for installed ones
     }
 
-#if !REX_PLATFORM_SWITCH
+#if RENUT_DESKTOP
     std::optional<rex::PathConfig> OnFinalizePaths(
         const rex::PathConfig& defaults,
         std::function<void(rex::PathConfig)> resume) override
@@ -458,7 +466,7 @@ public:
 
 private:
     std::string      app_name_;
-#if !REX_PLATFORM_SWITCH
+#if RENUT_DESKTOP
     PathSetupWizard* path_wizard_ = nullptr;
     std::unique_ptr<MnkControlsDialog> mnk_dialog_;
 #endif

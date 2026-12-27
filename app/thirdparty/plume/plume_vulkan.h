@@ -355,6 +355,11 @@ namespace plume {
         std::vector<VkBufferMemoryBarrier> scratchBufferBarriers;
         std::vector<VkImageMemoryBarrier> scratchImageBarriers;
 
+        // Staging memory of the BC textures decoded in this list (GPUs without BC support).
+        std::vector<std::unique_ptr<VulkanBuffer>> decodeChunks;
+        uint64_t decodeUsed = 0;
+        void copyDecodedBlocks(const VulkanTexture *dstTexture, const RenderTextureCopyLocation &dstLocation, const VulkanBuffer *srcBuffer, const RenderTextureCopyLocation &srcLocation, uint32_t dstX, uint32_t dstY, uint32_t dstZ);
+
         VulkanCommandList(VulkanCommandQueue *queue);
         ~VulkanCommandList() override;
         void begin() override;

@@ -1097,6 +1097,34 @@ void BindConstantSet(plume::RenderCommandList *cmd, uint32_t set_index, plume::R
   g_bound.constant_offsets[slot] = offset32;
 }
 
+// The heaps of the draw layout (BuildDrawLayout).
+void BindDrawHeaps(plume::RenderCommandList *cmd, VideoState &s) {
+  cmd->setGraphicsDescriptorSet(s.texture_set.get(), 0);
+  if (kPackedSets) {
+    cmd->setGraphicsDescriptorSet(s.sampler_set.get(), 1);
+    return;
+  }
+  cmd->setGraphicsDescriptorSet(s.texture_set.get(), 1);
+  cmd->setGraphicsDescriptorSet(s.texture_set.get(), 2);
+  cmd->setGraphicsDescriptorSet(s.sampler_set.get(), 3);
+  cmd->setGraphicsDescriptorSet(s.texture_set.get(), 4);
+}
+
+// kPackedSets: the three constant buffers of a draw in one set, at their offsets.
+void BindPackedConstants(plume::RenderCommandList *cmd, const UploadAllocation &vs, const UploadAllocation &ps,
+                         const UploadAllocation &shared) {
+  const plume::RenderDescriptorSet *key[3] = {vs.float_constants_set, ps.float_constants_set, shared.shared_constants_set};
+  const uint32_t offsets[3] = {uint32_t(vs.ref.offset), uint32_t(ps.ref.offset), uint32_t(shared.ref.offset)};
+  if (std::equal(key, key + 3, g_bound.constant_sets) && std::equal(offsets, offsets + 3, g_bound.constant_offsets))
+    return;
+  plume::RenderDescriptorSet *set = PackedConstantsSet(vs, ps, shared);
+  if (!set)
+    return;
+  cmd->setGraphicsDescriptorSetDynamic(set, kPackedConstantsSet, offsets, 3);
+  std::copy(key, key + 3, g_bound.constant_sets);
+  std::copy(offsets, offsets + 3, g_bound.constant_offsets);
+}
+
 // The last declaration a draw looked up by VA (otherwise a registry lookup
 // under its lock per draw): draws in a row mostly use the same one. Cleared
 // when a declaration goes (ForgetVertexDeclarationLocked).
@@ -20442,11 +20470,7 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
   }
   if (!g_bound.layout) {
     cmd->setGraphicsPipelineLayout(s.draw_layout.get());
-    cmd->setGraphicsDescriptorSet(s.texture_set.get(), 0);
-    cmd->setGraphicsDescriptorSet(s.texture_set.get(), 1);
-    cmd->setGraphicsDescriptorSet(s.texture_set.get(), 2);
-    cmd->setGraphicsDescriptorSet(s.sampler_set.get(), 3);
-    cmd->setGraphicsDescriptorSet(s.texture_set.get(), 4);
+    BindDrawHeaps(cmd, s);
     g_bound.layout = true;
     g_bound.pipeline = nullptr;
     g_bound.pushed_ubos = false;  // banjo-nx (2026-10-27)
@@ -26306,11 +26330,7 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
 
   if (!g_bound.layout) {
     cmd->setGraphicsPipelineLayout(s.draw_layout.get());
-    cmd->setGraphicsDescriptorSet(s.texture_set.get(), 0);
-    cmd->setGraphicsDescriptorSet(s.texture_set.get(), 1);
-    cmd->setGraphicsDescriptorSet(s.texture_set.get(), 2);
-    cmd->setGraphicsDescriptorSet(s.sampler_set.get(), 3);
-    cmd->setGraphicsDescriptorSet(s.texture_set.get(), 4);
+    BindDrawHeaps(cmd, s);
     g_bound.layout = true;
     g_bound.pipeline = nullptr;
     g_bound.pushed_ubos = false;  // banjo-nx (2026-10-27)
@@ -26384,9 +26404,13 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
         g_bound.shared_words_set = false;
       }
 #endif
+      if (kPackedSets) {
+        BindPackedConstants(cmd, vs_alloc, ps_alloc, sc_alloc);
+      } else {
       BindConstantSet(cmd, kVertexConstantsSet, vs_alloc.float_constants_set, vs_alloc.ref.offset);
       BindConstantSet(cmd, kPixelConstantsSet, ps_alloc.float_constants_set, ps_alloc.ref.offset);
       BindConstantSet(cmd, kSharedConstantsSet, sc_alloc.shared_constants_set, sc_alloc.ref.offset);
+      }
     }
   } else {
     SetRootDescriptor(cmd, vs_alloc.ref, kDrawRootVertexConstants);

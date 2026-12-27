@@ -88,6 +88,19 @@ if(REXGLUE_PLATFORM_SWITCH)
     endfunction()
 endif()
 
+if(ANDROID)
+    # Compilacion cruzada: XenosRecomp corre en el PC (tools/android/shader_cache.sh) y deja la cache en SPIR-V.
+    set(RENUT_ANDROID_SHADER_CACHE_CPP "${CMAKE_SOURCE_DIR}/../out/shader_cache/shader_cache.cpp" CACHE FILEPATH
+        "Cache de shaders del juego en SPIR-V (tools/android/shader_cache.sh)")
+    function(banjo_renut_shader_cache_override TARGET)
+        if(NOT EXISTS "${RENUT_ANDROID_SHADER_CACHE_CPP}")
+            message(FATAL_ERROR "Falta ${RENUT_ANDROID_SHADER_CACHE_CPP}: ejecuta tools/android/shader_cache.sh")
+        endif()
+        target_sources(${TARGET} PRIVATE "${RENUT_ANDROID_SHADER_CACHE_CPP}")
+        set_source_files_properties("${RENUT_ANDROID_SHADER_CACHE_CPP}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    endfunction()
+endif()
+
 include("${CMAKE_SOURCE_DIR}/src/renut_engine/gpu/gpu.cmake")
 
 add_library(banjo_renut_gpu OBJECT

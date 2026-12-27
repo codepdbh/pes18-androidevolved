@@ -20,6 +20,7 @@
 #if REX_PLATFORM_LINUX || REX_PLATFORM_MAC
 
 #include <signal.h>
+#include <unistd.h>
 
 #include <cstdint>
 #include <cstring>
@@ -421,7 +422,16 @@ static void ExceptionHandlerCallback(int signal_number, siginfo_t* signal_info,
   // No handler took it: a real crash. Returning would re-run the faulting
   // instruction forever (a silent hang at 100% CPU), so fall back to the
   // default action and let the fault terminate the process with a report.
+#if REX_PLATFORM_ANDROID
+  // Vuelve el manejador anterior de Android/ART: la falta se repite y debuggerd escribe el tombstone.
+  const struct sigaction* original =
+      signal_number == SIGILL ? &original_sigill_handler_ : &original_sigsegv_handler_;
+  struct sigaction fallback = *original;
+  if (fallback.sa_handler == SIG_IGN) fallback.sa_handler = SIG_DFL;
+  if (sigaction(signal_number, &fallback, nullptr) != 0) _exit(128 + signal_number);
+#else
   signal(signal_number, SIG_DFL);
+#endif
 }
 
 void ExceptionHandler::Install(Handler fn, void* data) {

@@ -1726,6 +1726,24 @@ bool BuildDrawLayout(VideoState &s) {
 
   plume::RenderPipelineLayoutBuilder layout;
   layout.begin(false, true);
+  if (kPackedSets) {
+    plume::RenderDescriptorSetBuilder constants;
+    constants.begin();
+    for (uint32_t binding = 0; binding < 3; ++binding)
+      constants.addConstantBufferDynamic(binding);
+    constants.end();
+    layout.addDescriptorSet(textures);
+    layout.addDescriptorSet(samplers);
+    layout.addDescriptorSet(constants);
+    layout.addPushConstant(0, 4, sizeof(DrawPushConstants),
+                           plume::RenderShaderStageFlag::VERTEX | plume::RenderShaderStageFlag::GEOMETRY |
+                               plume::RenderShaderStageFlag::PIXEL);
+    layout.end();
+    s.draw_layout = layout.create(s.device.get());
+    if (!s.draw_layout)
+      RGPU_ERROR("Draw pipeline layout creation failed");
+    return s.draw_layout != nullptr;
+  }
   layout.addDescriptorSet(textures);  // space0 Texture2D[]
   layout.addDescriptorSet(textures);  // space1 Texture3D[]
   layout.addDescriptorSet(textures);  // space2 TextureCube[]

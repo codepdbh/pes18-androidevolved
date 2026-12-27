@@ -64,7 +64,7 @@ if(REXGLUE_PLATFORM_SWITCH)
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rexglue_switch.cmake)
 endif()
 
-if(UNIX AND NOT APPLE)
+if(UNIX AND NOT APPLE AND NOT ANDROID)
     # Keep installed binaries self-contained by resolving shared libs relative
     # to the install prefix (for example, bin -> ../lib).
     set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
@@ -143,7 +143,7 @@ add_compile_options(
     -fno-strict-aliasing
     # GCC has no -ffp-model. What matters is no FP contraction: with it, GCC
     # fuses multiply-add into FMA on aarch64 and results drift from the PPC.
-    $<IF:$<CXX_COMPILER_ID:GNU>,-ffp-contract=off,-ffp-model=strict>
+    $<IF:$<OR:$<CXX_COMPILER_ID:GNU>,$<BOOL:${ANDROID}>>,-ffp-contract=off,-ffp-model=strict>
     $<$<CONFIG:DEBUG>:-g>
     $<$<CONFIG:DEBUG>:-O0>
     $<$<CONFIG:RELEASE>:-O3>
@@ -152,6 +152,14 @@ add_compile_options(
     # and GCC warned that the option is not for C at each one.
     $<$<COMPILE_LANGUAGE:CXX>:-fno-char8_t>
 )
+
+if(ANDROID)
+    # Bibliotecas cargables en telefonos con paginas de 16 KiB.
+    add_link_options("-Wl,-z,max-page-size=16384")
+    # std::atomic_ref (rex/compat/android_libcxx.h) y std::jthread / std::stop_token en la libc++ del NDK.
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/rex/compat/android_libcxx.h>"
+                        "$<$<COMPILE_LANGUAGE:CXX>:-fexperimental-library>")
+endif()
 
 # Platform detection (supports AMD64 and ARM64)
 set(REX_TARGET_PROCESSOR "${CMAKE_SYSTEM_PROCESSOR}")
@@ -178,6 +186,11 @@ elseif(WIN32)
         message(FATAL_ERROR "Unsupported Windows architecture: ${REX_TARGET_PROCESSOR}")
     endif()
     add_compile_definitions(REX_PLATFORM_WINDOWS=1)
+elseif(ANDROID)
+    if(NOT REX_TARGET_PROCESSOR MATCHES "aarch64|ARM64|arm64")
+        message(FATAL_ERROR "Android: solo arm64-v8a (${REX_TARGET_PROCESSOR})")
+    endif()
+    set(REX_PLATFORM "android-arm64")
 elseif(UNIX AND NOT APPLE)
     if(REX_TARGET_PROCESSOR MATCHES "AMD64|x86_64")
         set(REX_PLATFORM "linux-amd64")
@@ -302,7 +315,7 @@ add_subdirectory(src/audio)
 add_subdirectory(src/graphics)
 add_subdirectory(src/system)
 add_subdirectory(src/kernel)
-if(NOT REXGLUE_PLATFORM_SWITCH)
+if(NOT REXGLUE_PLATFORM_SWITCH AND NOT ANDROID)
     # Host tools. Code generation runs on the PC; a Switch build compiles its
     # output.
     add_subdirectory(src/codegen)

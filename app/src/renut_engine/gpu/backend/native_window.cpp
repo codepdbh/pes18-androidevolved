@@ -9,6 +9,11 @@
 #include <windows.h>
 #elif defined(__SWITCH__)
 #include <switch.h>
+#elif defined(__ANDROID__)
+#include <android/native_window.h>
+
+#include <SDL3/SDL_properties.h>
+#include <SDL3/SDL_video.h>
 #else
 #include <cstdlib>
 
@@ -87,6 +92,46 @@ bool GetRenderWindowPixelSize(uint32_t &width, uint32_t &height) {
     return false;
   width = w;
   height = h;
+  return true;
+}
+
+#elif defined(__ANDROID__)
+
+// Android: la ANativeWindow de la SurfaceView de SDL. Se vuelve a pedir en cada swapchain: al ir a segundo plano y
+// volver, SDL entrega otra superficie.
+namespace {
+SDL_Window *FindGameSdlWindow() {
+  int count = 0;
+  SDL_Window **windows = SDL_GetWindows(&count);
+  SDL_Window *sdl_window = (windows && count > 0) ? windows[0] : nullptr;
+  SDL_free(windows);
+  return sdl_window;
+}
+ANativeWindow *FindNativeWindow() {
+  SDL_Window *sdl_window = FindGameSdlWindow();
+  return sdl_window ? static_cast<ANativeWindow *>(SDL_GetPointerProperty(SDL_GetWindowProperties(sdl_window),
+                                                                          SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr))
+                    : nullptr;
+}
+} // namespace
+
+bool GetNativeRenderWindow(plume::RenderWindow &out) {
+  out = FindNativeWindow();
+  if (!out) {
+    RGPU_ERROR("No Android surface yet");
+    return false;
+  }
+  return true;
+}
+
+bool GetRenderWindowPixelSize(uint32_t &width, uint32_t &height) {
+  ANativeWindow *window = FindNativeWindow();
+  const int w = window ? ANativeWindow_getWidth(window) : 0;
+  const int h = window ? ANativeWindow_getHeight(window) : 0;
+  if (w <= 0 || h <= 0)
+    return false;
+  width = uint32_t(w);
+  height = uint32_t(h);
   return true;
 }
 

@@ -1,0 +1,30 @@
+# PES 2018 Android Evolved: los ajustes fijos, compilados dentro de libmain.so (app/CMakeLists.txt). Los que elige el
+# jugador estan en el lanzador, que los pasa por la linea de ordenes; pes18.toml puede cambiar cualquiera.
+
+gpu_plugin = ""
+masseffect_renderer_native = false
+banjo_renderer = "renut"
+renut_gpu_backend = "vulkan"
+
+log_level = "info"
+log_file_writer = true
+banjo_show_profiler = false
+banjo_show_fps = false
+banjo_stall_watch_seconds = 0
+banjo_cpu_profiler = false
+
+kernel_deferred_overlapped_delay_ms = 100
+msaa_level = 1
+banjo_hot_guard_calls = 0
+banjo_hot_guard_period = 0
+
+pes18_menu_frames_ahead0 = true
+banjo_renut_smaa_after_ps = "BE2F7EB33377CBFC"
+renut_aa_docked = "Off"
+renut_aa_handheld = "Off"
+renut_post_process_precision = "Game"
+pes18_local_players = 8
+pes18_extra_players_sides = ""
+frame_cap = "60"
+input_xbox_layout = true
+renut_lsfg_mode = 0

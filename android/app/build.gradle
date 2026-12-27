@@ -1,0 +1,58 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Las bibliotecas nativas (libmain.so, librexruntime.so, libSDL3.so...) las compila tools/android/build_native.sh y las
+// deja en out/android/jniLibs: el juego recompilado son 800 archivos de C++ generados a partir de TU default.xex.
+def nativeLibs = file("$rootDir/../out/android/jniLibs")
+def sdlJava = file("$rootDir/../sdk/thirdparty/sdl3/android-project/app/src/main/java")
+
+android {
+    namespace 'com.pes18.androidevolved'
+    compileSdk 35
+    buildFeatures { buildConfig true }
+
+    defaultConfig {
+        applicationId 'com.pes18.androidevolved'
+        minSdk 28
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    sourceSets {
+        main {
+            java.srcDirs += [sdlJava]
+            jniLibs.srcDirs = [nativeLibs]
+        }
+    }
+    // adrenotools abre sus ganchos desde nativeLibraryDir: las bibliotecas se instalan extraidas.
+    packaging { jniLibs { useLegacyPackaging true; keepDebugSymbols += ['**/*.so'] } }
+    androidResources { noCompress += ['zip'] }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('PES18_KEYSTORE')
+            if (ks) {
+                storeFile file(ks); storePassword System.getenv('PES18_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('PES18_KEY_ALIAS'); keyPassword System.getenv('PES18_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('PES18_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
+
+tasks.register('checkNativeLibs') {
+    doLast {
+        if (!new File(nativeLibs, 'arm64-v8a/libmain.so').isFile())
+            throw new GradleException("Falta ${nativeLibs}/arm64-v8a/libmain.so: ejecuta antes tools/android/build_native.sh")
+    }
+}
+preBuild.dependsOn checkNativeLibs

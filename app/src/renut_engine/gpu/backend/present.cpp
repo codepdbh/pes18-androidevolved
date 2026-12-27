@@ -167,6 +167,10 @@ void RebuildSwapChain(VideoState &s) {
   }
 }
 
+REXCVAR_DEFINE_BOOL(pes18_present_stretch, false, "PES18/Graphics",
+                    "The game's 16:9 picture stretched to the whole output (phones are 19:9 to 21:9), nothing trimmed and no "
+                    "bars. false: its own proportions");
+
 // The most of the game's frame trimmed off either axis to fill the output.
 constexpr float kMaxTrim = 0.15f;
 
@@ -184,13 +188,21 @@ FrameFit FitFrame(uint32_t out_w, uint32_t out_h, uint32_t src_w, uint32_t src_h
   fit.viewport = plume::RenderViewport(0.0f, 0.0f, float(out_w), float(out_h));
   if (src_w == 0 || src_h == 0 || out_w == 0 || out_h == 0)
     return fit;
+  if (REXCVAR_GET(pes18_present_stretch))
+    return fit;
+#if defined(__ANDROID__)
+  // A phone's screen is much wider than 16:9: trimming would cut the scoreboard and the radar. Bars at the sides.
+  constexpr float kTrim = 0.0f;
+#else
+  constexpr float kTrim = kMaxTrim;
+#endif
   const float out_aspect = float(out_w) / float(out_h);
   float src_aspect = float(src_w) / float(src_h);
   if (src_aspect > out_aspect) {
-    fit.visible[0] = std::max(out_aspect / src_aspect, 1.0f - kMaxTrim);
+    fit.visible[0] = std::max(out_aspect / src_aspect, 1.0f - kTrim);
     src_aspect *= fit.visible[0];
   } else {
-    fit.visible[1] = std::max(src_aspect / out_aspect, 1.0f - kMaxTrim);
+    fit.visible[1] = std::max(src_aspect / out_aspect, 1.0f - kTrim);
     src_aspect /= fit.visible[1];
   }
   float w = float(out_w), h = float(out_h);

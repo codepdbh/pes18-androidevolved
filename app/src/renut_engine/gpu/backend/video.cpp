@@ -716,6 +716,19 @@ void BuildRectangleListShader(VideoState &s) {
               "point sprites as points");
     return;
   }
+#if defined(__ANDROID__)
+  // Mali and others have geometry shaders and no clip distance (the vertex shaders then write none: spirv_mobile.h);
+  // the point sprites read their state through a buffer address.
+  const auto &caps = s.device->getCapabilities();
+  if (!caps.shaderClipDistance) {
+    s.rectangle_list_gs = CreateHostShader(s.device.get(), RENUT_HOST_SHADER(rectangle_list_noclip_gs),
+                                           "rectangle_list_noclip_gs");
+    if (caps.bufferDeviceAddress)
+      s.point_sprite_gs =
+          CreateHostShader(s.device.get(), RENUT_HOST_SHADER(point_sprite_noclip_gs), "point_sprite_noclip_gs");
+    return;
+  }
+#endif
   s.rectangle_list_gs =
       CreateHostShader(s.device.get(), RENUT_HOST_SHADER(rectangle_list_gs), "rectangle_list_gs");
   s.point_sprite_gs =

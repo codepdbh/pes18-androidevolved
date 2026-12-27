@@ -26,6 +26,9 @@
 
 #include <spdlog/async.h>
 #include <spdlog/sinks/base_sink.h>
+#if defined(__ANDROID__)
+#include <spdlog/sinks/android_sink.h>
+#endif
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 
@@ -445,6 +448,16 @@ std::vector<spdlog::sink_ptr> BuildDefaultSinks() {
     sinks.push_back(g_file_sink);
   for (auto& s : g_extra_sinks)
     sinks.push_back(s);
+#if defined(__ANDROID__)
+  // Copia en logcat (el archivo esta en la carpeta privada de la app).
+  static spdlog::sink_ptr logcat = [] {
+    auto sink = std::make_shared<spdlog::sinks::android_sink_mt>("PES18");
+    sink->set_level(spdlog::level::info);
+    sink->set_pattern("%v");
+    return sink;
+  }();
+  sinks.push_back(logcat);
+#endif
 #ifdef __SWITCH__
   if (g_network_sink)
     sinks.push_back(g_network_sink);

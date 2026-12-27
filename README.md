@@ -1,137 +1,102 @@
-# ⚽ PES 2018 · PES18-NX
+<div align="center">
 
-> **⚠️ Disclaimer:** PES18-NX is an unofficial fan-made Nintendo Switch port and is not affiliated with, authorized by, or endorsed by Konami, Nintendo or Microsoft. Users must provide their own lawfully obtained original game files.
->
-> **PES18-NX IS FREE AND NOT FOR SALE.**
+# PES 2018 Android Evolved
 
-**Unofficial Nintendo Switch homebrew port of Pro Evolution Soccer 2018**, based on static recompilation of the Xbox 360 version, featuring local multiplayer for up to eight players, mod support, and native Nintendo Switch controls!
+**Pro Evolution Soccer 2018 (Xbox 360), nativo en Android ARM64**
 
-**📦 [Releases](https://github.com/JohnJames29/PES18-NX/releases)**
+Código recompilado · Vulkan · botones táctiles · mods · siempre en horizontal
 
-**🌐 [Web Installer](https://johnjames29.github.io/PES18-NX/)**
+</div>
 
-## 🎮 Features
+> Port no oficial hecho por aficionados, sin relación con Konami ni Microsoft y sin ánimo de lucro.
+> **No incluye el juego**: necesitas tu propia copia de la versión de Xbox 360. Es gratis y no se vende.
 
-- Native PES 2018 gameplay on Nintendo Switch.
-- Local multiplayer for up to eight players: Pro Controllers, Joy-Con pairs and single Joy-Cons.
-- The console's own controller screen at Select Sides, and from the settings menu.
-- Nintendo Switch button prompts, in two looks, asked at the first start.
-- Buttons by their place in a match, `A` to confirm and `B` to go back in menus.
-- Mods: folders of `.cpk` files, without changing the original game files.
-- In-game settings menu.
-- 1080p docked and 720p handheld, at stock clocks.
-- Optimized ARM64 recompilation and deko3d rendering.
-- Browser-based installer: new installation, update, optional mods.
+Lleva a Android la recompilación estática de [PES18-NX](https://github.com/JohnJames29/PES18-NX), el port de Switch de
+JohnJames29. No emula una Xbox 360: el código del juego está traducido a C++ y compilado para el teléfono, y los gráficos
+van por Vulkan.
 
-## 🚀 Performance
+## Qué trae
 
-PES18-NX targets **60 FPS at stock clocks** in play: **720p handheld** and **1080p docked**. Replays and cut scenes run at 720p and 30 FPS.
+- **Lanzador** en español: comprueba los archivos, eliges las opciones y juegas.
+- **Carpeta del juego y carpeta de mods a tu elección**, en la memoria interna o en la tarjeta SD.
+- **Mods**: cada carpeta de archivos `.cpk` es un mod que se activa o se desactiva desde el lanzador. Los archivos del
+  juego no se tocan.
+- **Drivers de GPU**: en Adreno trae Turnip (Mesa) y admite otros en `.zip`; el lanzador prueba cada driver aparte antes
+  de usarlo.
+- **Reportar un problema**: junta los registros, los datos del teléfono y los del driver en un `.zip` y lo comparte por
+  donde quieras. No se envía nada sin que tú lo mandes.
+- **Botones táctiles** que se pueden mover y cambiar de tamaño, y mandos Bluetooth o USB.
+- **Resolución** interna de 480p a 1440p, límite de FPS e imagen 16:9 o a pantalla completa.
 
-In a docked test match on a Nintendo Switch OLED, play averaged 59.9 FPS. It is not perfect yet: a few frames a minute are lost, and a pause of about a quarter of a second can happen now and then. That is why this is not called v1.0.0. It was made with v0.98.0 before the mods folder was added.
-
-## 📥 Installation
-
-**You must provide your own compatible Xbox 360 game files. Original game assets are not included.**
-
-### Required Game Version
+## Qué necesitas
 
 | | |
 |---|---|
-| Game | Pro Evolution Soccer 2018 |
-| Platform | Xbox 360 |
-| Region | Europe |
-| Title ID | `4A3007D3` |
-| Media ID | `0304E06C` |
-| Title Update | None |
-| `default.xex` SHA-256 | `18d1e93ee219bd590b2558b6004b05785a36e3bcb01219ef0bccb4bab3552c5d` |
+| Android | 9 o posterior, ARM64 |
+| GPU | Vulkan 1.1 o posterior. Adreno 6xx/7xx, con Turnip o el driver del sistema; Mali, Immortalis, Xclipse y PowerVR, con el del sistema |
+| Memoria | 4 GB de RAM o más y unos 7 GB libres |
+| Juego | Pro Evolution Soccer 2018, Xbox 360, Europa, sin actualización (Title ID `4A3007D3`) |
+| `default.xex` | SHA-256 `18d1e93ee219bd590b2558b6004b05785a36e3bcb01219ef0bccb4bab3552c5d` |
 
-The installer checks your game files and accepts only this version. To check yours in PowerShell, run `Get-FileHash default.xex` in the extracted game folder.
+Las GPU sin texturas BC (casi todas menos Adreno con Turnip) las descomprimen en la CPU y usan más memoria. Qué se ha
+probado de verdad y en qué teléfono está en [Estado](#estado).
 
-### Web Installer
+## Instalar y jugar
 
-1. Open the **[PES18-NX Web Installer](https://johnjames29.github.io/PES18-NX/)** in Chrome or Edge on your PC.
-2. Choose **New installation** and select your extracted game folder or ISO.
-3. Add mods if you want any.
-4. Write straight to the SD card, or save a ZIP and extract it to the root of the card.
-5. Create a forwarder with **4 CPU cores** and a **39-bit address space** (see below), and start the game from it.
+1. Copia la carpeta extraída del juego a `Almacenamiento interno/pes18/`. `default.xex` tiene que quedar dentro.
+2. Si tienes mods, copia cada uno en su carpeta: `pes18/mods/<nombre del mod>/*.cpk`.
+3. Instala la app y dale el permiso de acceso a los archivos que pide.
+4. El lanzador marca lo que encuentra. Si está en otro sitio, tócalo en **Carpeta del juego** o **Mods**.
+5. Toca **JUGAR**. La primera vez va a tirones mientras prepara los gráficos; se guardan para las siguientes.
 
-Everything happens in your browser. Your game files are not uploaded.
-
-### Forwarder: 4 Cores and 39-bit
-
-The game needs a forwarder with **4 CPU cores** and a **39-bit address space**. In [Sphaira](https://github.com/ITotalJustice/sphaira), select PES18-NX, choose **Install Forwarder**, and change these two options before installing:
-
-| Option | Set to | Sphaira's default |
-|---|---|---|
-| CPU Cores | **4 (Advanced)** | 3 |
-| Address Space | **39-bit** | 36-bit |
-
-### First Start
-
-The game asks which button pictures you want. No shader cache is included, so the first matches stutter while the game builds its own.
-
-**If you made your own Command Configuration in an older version, choose Type 1 in it once.** Buttons now go by their place in a match, so an older custom layout would be turned twice.
-
-## 🔄 Updating
-
-Choose **Update** in the installer and select your SD card. It replaces the program only: your game files, saves, settings, mods and shader cache stay.
-
-## 🧩 Mods
-
-Each mod is a folder of `.cpk` files in `switch/pes18-nx/mods/`. The game reads those files in place of its own. Delete the folder to remove the mod. If two mods change the same file, the last folder by name counts. The installer does all this for you.
-
-| Mod | Support |
-|---|---|
-| Mods made of `.cpk` files for the Xbox 360 version | Yes |
-| Language mods (text and commentary) | Yes, then choose the language in Extras, System Settings, Language Settings |
-| Mods that need a changed `default.xex` | Their files only |
-
-No mod is included here.
-
-## 🔧 Troubleshooting
-
-To get a log, set `log_file_writer = true` in `/switch/pes18-nx/pes18.toml`. It is written to `/switch/pes18-nx/logs/`. Attach that folder when you report a problem, and say what was on screen.
-
-Known problem: the PC build froze once while the Master League intro video was being skipped. If that happens to you, let the video play.
-
-## 🖥️ Running the installer yourself
-
-The web installer above is all you need. To run your own copy instead, download the [`gh-pages`](https://github.com/JohnJames29/PES18-NX/tree/gh-pages) branch, then run this in its folder and open `http://127.0.0.1:8018` in Chrome or Edge:
-
-```powershell
-python serve.py .
+```text
+Almacenamiento interno/pes18/
+├── default.xex
+├── ...                 (el resto del juego)
+└── mods/
+    └── Español LATAM/
+        └── *.cpk
 ```
 
-## 💻 Source Code
+Un mod de idioma cambia los textos de uno de los idiomas del juego: elígelo en el lanzador (**Idioma**) o dentro del juego,
+en Extras, ajustes de sistema, ajustes de idioma.
 
-This branch holds the source code of PES18-NX v0.98.0. No original game files, and no code generated from them, are included, so building it needs your own copy of the game.
+## Si algo falla
 
-| Folder | Contents |
+**Reportar un problema**, en el lanzador, prepara el informe. Di qué teléfono es y qué se veía en la pantalla.
+En Adreno, prueba a cambiar de driver; si va lento, baja la resolución a 480p.
+
+## Estado
+
+ESTADO_AQUI
+
+## Compilar
+
+En [docs/android.md](docs/android.md). Hace falta tu `default.xex`: ni el juego ni el código que se genera a partir de él
+están en este repositorio.
+
+| Carpeta | Contenido |
 |---|---|
-| [`app/`](app) | Game-specific code, the renderer, and the CMake project |
-| [`sdk/`](sdk) | ReXGlue SDK with the Nintendo Switch layer |
-| [`natives/`](natives) | Reference collection of hand-written native functions |
-| [`tools/`](tools) | Code generation, build, shader, and test tools |
-| [`web-installer/`](web-installer) | The web installer's source |
-| [`dist/`](dist) | The package's README and settings |
-| [`docs/`](docs) | Documentation, including the [v0.98.0 notes](docs/release-v0.98.0.md) and the [controller report](docs/controller-integration-report.md) |
+| [`android/`](android) | La app: lanzador, controles táctiles, drivers |
+| [`app/`](app) | El código propio del juego, el dibujado y el proyecto CMake |
+| [`sdk/`](sdk) | ReXGlue SDK, con las capas de Switch y de Android |
+| [`tools/`](tools) | Generación de código y compilación (`tools/android`) |
+| [`docs/`](docs) | Documentación; la de la versión de Switch, en [README-PES18-NX.md](docs/README-PES18-NX.md) |
 
-The project is built on the reNut Ultimate Base, whose original README is in [README-BASE.md](README-BASE.md). The ready-to-run installer is in the [`gh-pages`](https://github.com/JohnJames29/PES18-NX/tree/gh-pages) branch.
+## Créditos
 
-## 🛠️ Development Status
+- [PES18-NX](https://github.com/JohnJames29/PES18-NX), de JohnJames29: el port del que sale este.
+- [reNut Ultimate Base](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base), de ChanseyIsTheBest, y
+  [reNut](https://github.com/masterspike52/reNut), de masterspike52: la base y el dibujado.
+- [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk), [Xenia](https://xenia.jp),
+  [XenosRecomp](https://github.com/hedge-dev/XenosRecomp) y [plume](https://github.com/renderbag/plume).
+- [Turnip](https://docs.mesa3d.org/drivers/freedreno.html) (Mesa) y
+  [adrenotools](https://github.com/bylaws/libadrenotools): los drivers.
+- [SDL](https://libsdl.org): ventana, sonido y mandos.
 
-**Current Version: v0.98.0 (beta)**
+La lista completa, en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Not confirmed yet: eight real controllers with this version, and the installer writing straight to a real SD card.
+## Licencia
 
-## ❤️ Credits
-
-This project uses [ChanseyIsTheBest's reNut Ultimate Base](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base), whose [web installer](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_installer) also supplied the ISO reader and ZIP writer, and [Renut's renderer](https://github.com/masterspike52/reNut) by masterspike52. [pes2018-recomp](https://github.com/sharifhidayatulloh/pes2018-recomp) by sharifhidayatulloh gave the idea behind the kit fix. Button pictures are by [Kenney](https://www.kenney.nl) (CC0).
-
-Full credit goes to the original authors and contributors of the recompilation tools, rendering libraries, and development frameworks used by this project. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## 📄 License
-
-The GPL-covered port and installer source code are licensed under the GNU General Public License v3.0 (GPL-3.0). Third-party components retain their respective licenses, as documented in the included license files and notices.
-
-This license does not extend to the original game's proprietary code, assets, trademarks, or other intellectual property, which remain the property of their respective rights holders.
+[GPL-3.0](LICENSE); cada componente de terceros conserva la suya. No se extiende al juego ni a sus marcas, que son de sus
+dueños.

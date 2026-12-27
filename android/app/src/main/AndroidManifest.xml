@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x00401000" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- La carpeta del juego y la de mods se eligen en cualquier sitio de la memoria y se leen donde estan. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <application
+        android:allowBackup="false"
+        android:appCategory="game"
+        android:isGame="true"
+        android:hardwareAccelerated="true"
+        android:largeHeap="true"
+        android:requestLegacyExternalStorage="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <meta-data android:name="android.max_aspect" android:value="2.8" />
+        <provider android:name=".ReportProvider" android:authorities="${applicationId}.reports"
+            android:exported="false" android:grantUriPermissions="true" />
+        <activity android:name=".LauncherActivity" android:exported="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- En su propio proceso: cada JUGAR empieza de cero y un driver que falla no tira el lanzador. -->
+        <activity android:name=".GameActivity" android:exported="false" android:process=":game"
+            android:launchMode="singleTask" android:alwaysRetainTaskState="true"
+            android:screenOrientation="sensorLandscape" android:preferMinimalPostProcessing="true"
+            android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale" />
+        <!-- La prueba del driver, en un proceso que se tira: el cargador no se puede cambiar dos veces en uno. -->
+        <service android:name=".GpuProbeService" android:exported="false" android:process=":gpu_probe" />
+    </application>
+</manifest>

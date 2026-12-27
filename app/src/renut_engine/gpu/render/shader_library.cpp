@@ -20,6 +20,8 @@
 #include "renut_engine/gpu/backend/backend.h"
 #include "renut_engine/gpu/d3d/d3d.h"
 #include "renut_engine/gpu/log.h"
+#include "renut_engine/gpu/render/pipeline.h"      // kPackedSets
+#include "renut_engine/gpu/render/spirv_mobile.h"
 #include "renut_engine/gpu/banjo_renut_tuning.h"
 #if defined(PLUME_DEKO3D)
 #include "renut_engine/gpu/banjo_renut_deko3d.h"  // banjo-nx (2026-10-17): the deko3d back end's GLSL package
@@ -232,6 +234,8 @@ std::unique_ptr<plume::RenderShader> CreateCachedShader(plume::RenderDevice *dev
       RGPU_ERROR("SPIR-V decode failed for shader {:016X}", entry.hash);
       return nullptr;
     }
+    if (kPackedSets)
+      AdaptGuestSpirv(spirv, device->getCapabilities().shaderClipDistance);
     return device->createShader(spirv.data(), spirv.size(), "main",
                                 plume::RenderShaderFormat::SPIRV);
   }

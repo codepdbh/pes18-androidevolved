@@ -29,6 +29,11 @@ add_library(rexcore OBJECT
 )
 add_library(rex::core ALIAS rexcore)
 
+if(ANDROID)
+    # Bionic no tiene makecontext/swapcontext: las fibras AAPCS64 de la Switch.
+    target_sources(rexcore PRIVATE fiber_switch.cpp)
+endif()
+
 if(APPLE)
     # Apple's libc++ still gates std::jthread/std::stop_token behind the
     # experimental-library feature flag. Only timer_queue.cpp uses them, and
@@ -143,6 +148,8 @@ target_include_directories(rexcore PRIVATE
 
 if(APPLE)
     target_link_libraries(rexcore PRIVATE pthread)
+elseif(ANDROID)
+    target_link_libraries(rexcore PRIVATE dl log)
 elseif(UNIX)
     target_link_libraries(rexcore PRIVATE pthread rt dl)
 endif()

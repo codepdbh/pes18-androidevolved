@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include "renut_engine/gpu/banjo_renut_tuning.h"  // banjo-nx: banjo_renut_memory_policy
 #include "renut_engine/gpu/backend/video.h"
@@ -134,6 +135,39 @@ bool UploadRing::AddChunk(uint64_t min_size) {
   return true;
 }
 
+// The sets of three constant buffers (kPackedSets) made so far, by the buffers they name. A trimmed chunk's buffer goes with
+// the sets that name it (Reset).
+namespace {
+struct PackedSet {
+  const plume::RenderBuffer *buffer[3];
+  std::unique_ptr<plume::RenderDescriptorSet> set;
+};
+std::vector<PackedSet> g_packed_sets;
+}  // namespace
+
+plume::RenderDescriptorSet *PackedConstantsSet(const UploadAllocation &vs, const UploadAllocation &ps,
+                                               const UploadAllocation &shared) {
+  const plume::RenderBuffer *buffer[3] = {vs.ref.ref, ps.ref.ref, shared.ref.ref};
+  for (size_t i = g_packed_sets.size(); i-- > 0;)
+    if (std::equal(buffer, buffer + 3, g_packed_sets[i].buffer))
+      return g_packed_sets[i].set.get();
+  plume::RenderDescriptorSetBuilder builder;
+  builder.begin();
+  for (uint32_t binding = 0; binding < 3; ++binding)
+    builder.addConstantBufferDynamic(binding);
+  builder.end();
+  auto set = builder.create(State().device.get());
+  if (!set) {
+    RGPU_ERROR("Packed constants: descriptor set failed");
+    return nullptr;
+  }
+  set->setBuffer(0, buffer[0], kFloatConstantsUboBytes);
+  set->setBuffer(1, buffer[1], kFloatConstantsUboBytes);
+  set->setBuffer(2, buffer[2], kSharedConstantsUboBytes);
+  g_packed_sets.push_back({{buffer[0], buffer[1], buffer[2]}, std::move(set)});
+  return g_packed_sets.back().set.get();
+}
+
 void UploadRing::Reset() {
   ++s_resets_;  // banjo-nx (2026-10-23, batch 6)
   window_chunks_ = std::max(window_chunks_, current_ + 1);
@@ -145,6 +179,10 @@ void UploadRing::Reset() {
   if (window_resets_ >= banjo::renut_gpu::UploadTrimResets(kTrimResets, kFramesInFlight) ||
       (window_resets_ >= kShortHeapTrimResets && HeapRoomShort())) {
     // A large chunk made for one big allocation goes too; the first one stays.
+    for (size_t i = std::max<size_t>(window_chunks_, 1); i < chunks_.size(); ++i)
+      std::erase_if(g_packed_sets, [&](const PackedSet &p) {
+        return std::find(p.buffer, p.buffer + 3, chunks_[i].buffer.get()) != p.buffer + 3;
+      });
     if (chunks_.size() > window_chunks_)
       chunks_.resize(std::max<size_t>(window_chunks_, 1));
     window_chunks_ = 1;

@@ -1,0 +1,293 @@
+package com.pes18.androidevolved;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.pm.ActivityInfo;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.hardware.input.InputManager;
+import android.os.*;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.util.Log;
+import android.util.TypedValue;
+import android.view.*;
+import android.widget.*;
+import java.io.File;
+import java.util.*;
+import org.libsdl.app.SDLActivity;
+
+/** El juego: libmain.so dentro de la Activity de SDL, con los botones tactiles y el contador de FPS encima. */
+public final class GameActivity extends SDLActivity implements TouchControlsView.Host, InputManager.InputDeviceListener {
+    private static final String TAG = "PES18";
+    private TouchControlsView controls; private LinearLayout toolbar; private TextView fps; private InputManager inputManager;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable fpsTick = new Runnable() { @Override public void run() {
+        try { fps.setText(String.format(Locale.ROOT, "%.0f FPS", NativeBridge.fps())); } catch (UnsatisfiedLinkError ignored) { }
+        main.postDelayed(this, 500);
+    } };
+
+    @Override protected String[] getLibraries() { return new String[] {"SDL3", "main"}; }
+
+    @Override protected void onCreate(Bundle state) {
+        File root = GameFiles.appRoot(this);
+        // La carpeta de pes18.toml, las caches y los registros (GetExecutableFolder en filesystem_posix.cpp). Va antes de
+        // cargar libmain: sus constructores ya la leen.
+        try { Os.setenv("REX_APP_FOLDER", root.getAbsolutePath(), true); Os.setenv("TMPDIR", getCacheDir().getAbsolutePath(), true); }
+        catch (ErrnoException e) { Log.w(TAG, "REX_APP_FOLDER", e); }
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        super.onCreate(state);
+        if (mBrokenLibraries) return;
+        useWholeScreen();
+        ViewGroup content = findViewById(android.R.id.content);
+        controls = new TouchControlsView(this); controls.setHost(this);
+        content.addView(controls, new FrameLayout.LayoutParams(-1, -1));
+        toolbar = buildToolbar(); toolbar.setVisibility(View.GONE);
+        content.addView(toolbar, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        fps = new TextView(this); fps.setTextColor(0xFF7CFC8A); fps.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13); fps.setShadowLayer(4f, 0f, 1f, Color.BLACK);
+        fps.setPadding(dp(6), dp(2), dp(6), dp(2));
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START); at.leftMargin = dp(36);
+        content.addView(fps, at); showFps(GameOptions.get(this, GameOptions.SHOW_FPS).equals("true"));
+        inputManager = (InputManager) getSystemService(Context.INPUT_SERVICE);
+    }
+    private void showFps(boolean on) { main.removeCallbacks(fpsTick); fps.setVisibility(on ? View.VISIBLE : View.GONE); if (on) main.postDelayed(fpsTick, 1500); }
+
+    // SDL elige la orientacion segun la ventana; el juego es siempre horizontal.
+    @Override public void setOrientationBis(int w, int h, boolean resizable, String hint) { setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); }
+
+    // Toda la pantalla, con el recorte de la camara, y el modo de refresco mas bajo que muestra todos los fotogramas.
+    private void useWholeScreen() {
+        WindowManager.LayoutParams attrs = getWindow().getAttributes();
+        attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        Display display = getWindowManager().getDefaultDisplay(); Display.Mode best = null;
+        for (Display.Mode m : display.getSupportedModes()) {
+            if (m.getPhysicalWidth() != display.getMode().getPhysicalWidth() || m.getRefreshRate() + .5f < 60) continue;
+            if (best == null || m.getRefreshRate() < best.getRefreshRate()) best = m;
+        }
+        if (best != null) attrs.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(attrs);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 24 && ((PowerManager) getSystemService(POWER_SERVICE)).isSustainedPerformanceModeSupported()
+                && GameOptions.get(this, GameOptions.FPS).equals("30")) getWindow().setSustainedPerformanceMode(true);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (mBrokenLibraries || controls == null) return;
+        inputManager.registerInputDeviceListener(this, null); refreshGamepads();
+    }
+    @Override protected void onPause() {
+        if (inputManager != null) inputManager.unregisterInputDeviceListener(this);
+        if (controls != null && controls.isEditing()) controls.setEditing(false);
+        super.onPause();
+    }
+    @Override protected void onDestroy() {
+        main.removeCallbacksAndMessages(null); boolean finishing = isFinishing();
+        super.onDestroy();
+        // El codigo recompilado no se puede arrancar dos veces en el mismo proceso.
+        if (finishing) android.os.Process.killProcess(android.os.Process.myPid());
+    }
+
+    @Override protected String[] getArguments() {
+        List<String> args = new ArrayList<>(); File root = GameFiles.appRoot(this), data = GameFiles.dataRoot(this);
+        args.add("--game_data_root=" + (data == null ? GameFiles.gameFolder(this) : data).getAbsolutePath());
+        args.add("--user_data_root=" + new File(root, "user").getAbsolutePath());
+        args.add("--cache_root=" + new File(root, "cache").getAbsolutePath());
+        args.add("--game_mods_folder=" + GameFiles.modsFolder(this).getAbsolutePath());
+        args.add("--game_mods_off=" + String.join("|", GameFiles.modsOff(this)));
+        GpuDrivers.arguments(this, args);
+        GameOptions.arguments(this, args);
+        // Para las pruebas: adb shell am start ... --esa args "--clave=valor"
+        String[] extra = BuildConfig.DEBUG ? getIntent().getStringArrayExtra("args") : null;
+        if (extra != null) Collections.addAll(args, extra);
+        return args.toArray(new String[0]);
+    }
+
+    // ---- Physical gamepads ---------------------------------------------------------------------------------
+
+    private static boolean isGamepad(InputDevice device) {
+        if (device == null || device.isVirtual()) {
+            return false;
+        }
+        int sources = device.getSources();
+        return (sources & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                (sources & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+    }
+
+    private void refreshGamepads() {
+        boolean any = false;
+        for (int id : inputManager.getInputDeviceIds()) {
+            any |= isGamepad(inputManager.getInputDevice(id));
+        }
+        if (any) {
+            controls.onGamepadActive();
+        } else {
+            controls.onGamepadGone();
+        }
+    }
+
+    @Override
+    public void onInputDeviceAdded(int deviceId) {
+        refreshGamepads();
+    }
+
+    @Override
+    public void onInputDeviceRemoved(int deviceId) {
+        refreshGamepads();
+    }
+
+    @Override
+    public void onInputDeviceChanged(int deviceId) {
+        refreshGamepads();
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (isGamepad(event.getDevice())) {
+            controls.onGamepadActive();
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (isGamepad(event.getDevice())) {
+            controls.onGamepadActive();
+        }
+        return super.dispatchGenericMotionEvent(event);
+    }
+
+    // ---- El editor de los botones ----------------------------------------------------------------------------
+
+    @Override public void onEditModeChanged(boolean editing) { toolbar.setVisibility(editing ? View.VISIBLE : View.GONE); }
+
+    private LinearLayout buildToolbar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setGravity(Gravity.CENTER_HORIZONTAL);
+        bar.setPadding(dp(10), dp(6), dp(10), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xE6121A22);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), 0x55FFFFFF);
+        bar.setBackground(bg);
+
+        TextView hint = new TextView(this);
+        hint.setText("Toca un control para elegirlo · arrástralo para moverlo · pellizca para cambiar su tamaño");
+        hint.setTextColor(0xCCFFFFFF);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        hint.setGravity(Gravity.CENTER);
+        bar.addView(hint);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.addView(toolButton("Tamaño −", v -> controls.resizeSelected(1f / 1.12f)));
+        row.addView(toolButton("Tamaño +", v -> controls.resizeSelected(1.12f)));
+        row.addView(toolButton("Mostrar / ocultar", v -> controls.toggleSelectedVisible()));
+        row.addView(toolButton("Ajustes", v -> showSettings()));
+        row.addView(toolButton("Restablecer", v -> confirmReset()));
+        Button done = toolButton("Listo", v -> controls.setEditing(false));
+        ((GradientDrawable) done.getBackground()).setColor(0xFFD32F2F);
+        row.addView(done);
+        bar.addView(row);
+        return bar;
+    }
+
+    private Button toolButton(String label, View.OnClickListener onClick) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(dp(12), dp(6), dp(12), dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF2A3440);
+        bg.setCornerRadius(dp(10));
+        b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(4), dp(6), dp(4), 0);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(onClick);
+        return b;
+    }
+
+    private void confirmReset() {
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Restablecer controles")
+                .setMessage("¿Volver a la posición y el tamaño originales de todos los controles?")
+                .setPositiveButton("Restablecer", (d, w) -> controls.resetLayout())
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void showSettings() {
+        LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); panel.setPadding(dp(20), dp(8), dp(20), dp(8));
+        panel.addView(toggle("Imagen en toda la pantalla", GameOptions.get(this, GameOptions.ASPECT).equals("stretch"), on -> {
+            GameOptions.set(this, GameOptions.ASPECT, on ? "stretch" : "fit"); NativeBridge.setOption("pes18_present_stretch", on ? "true" : "false"); }));
+        panel.addView(toggle("Contador de FPS", GameOptions.get(this, GameOptions.SHOW_FPS).equals("true"), on -> {
+            GameOptions.set(this, GameOptions.SHOW_FPS, on ? "true" : "false"); showFps(on); }));
+        panel.addView(toggle("La palanca aparece donde toques", controls.floating, on -> controls.floating = on));
+        panel.addView(toggle("Vibrar al pulsar", controls.haptics, on -> controls.haptics = on));
+        panel.addView(toggle("Ocultar los botones al usar un mando", controls.hideWithGamepad, on -> controls.hideWithGamepad = on));
+        panel.addView(slider("Opacidad de los botones", 15, 100, Math.round(controls.opacity * 100), v -> { controls.opacity = v / 100f; controls.invalidate(); }));
+        ScrollView scroll = new ScrollView(this); scroll.addView(panel);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Ajustes").setView(scroll)
+                .setPositiveButton("Cerrar", null).setNeutralButton("Salir del juego", (d, w) -> finish())
+                .setOnDismissListener(d -> controls.save()).show();
+    }
+
+    private interface OnToggle {
+        void set(boolean on);
+    }
+
+    private interface OnValue {
+        void set(int value);
+    }
+
+    private View toggle(String label, boolean value, OnToggle onToggle) {
+        Switch s = new Switch(this);
+        s.setText(label);
+        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        s.setChecked(value);
+        s.setPadding(0, dp(8), 0, dp(8));
+        s.setOnCheckedChangeListener((v, on) -> onToggle.set(on));
+        return s;
+    }
+
+    private View slider(String label, int min, int max, int value, OnValue onValue) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(8), 0, dp(4));
+        TextView title = new TextView(this);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        box.addView(title);
+        SeekBar bar = new SeekBar(this);
+        bar.setMax(max - min);
+        bar.setProgress(Math.max(0, Math.min(max - min, value - min)));
+        title.setText(label + ": " + value + " %");
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
+                title.setText(label + ": " + (progress + min) + " %");
+                onValue.set(progress + min);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar s) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar s) {
+            }
+        });
+        box.addView(bar);
+        return box;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

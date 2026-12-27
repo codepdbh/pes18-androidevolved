@@ -17,6 +17,10 @@
 #if defined(_WIN32)
 #include <plume_d3d12.h>
 #endif
+#if defined(__ANDROID__)
+#include <dlfcn.h>
+#include <rex/ui/vulkan/android_gpu_driver.h>
+#endif
 #if defined(__SWITCH__)
 #include <unistd.h>  // sbrk (QueryGpuMemory: the heap's room)
 extern "C" char *fake_heap_end;  // libnx: the end of the malloc heap (the SDK's __libnx_initheap sets it)
@@ -49,6 +53,9 @@ REXCVAR_DEFINE_BOOL(renut_vulkan_debug_layers, false, "Nuts&Bolts/Graphics",
 
 namespace plume {
 std::unique_ptr<RenderInterface> CreateVulkanInterface();
+#if defined(__ANDROID__)
+void SetAndroidVulkanLoader(void *get_instance_proc_addr);  // plume_vulkan.cpp
+#endif
 #if defined(_WIN32)
 std::unique_ptr<RenderInterface> CreateD3D12Interface();
 #endif
@@ -258,6 +265,25 @@ void EnableVulkanDebugLayers() {
             (logs / "vulkan_validation.log").string(), (logs / "vulkan_crash").string());
 }
 
+#if defined(__ANDROID__)
+// El driver elegido en el lanzador (android_gpu_driver_dir / _name); vacio: el del sistema. Un driver propio que no
+// abre no se cambia en silencio por el del sistema: se avisa en el registro y se sigue con el del telefono.
+void OpenAndroidDriver() {
+  void *handle = rex_android_open_vulkan(
+      rex::cvar::GetFlagByName("android_native_lib_dir").c_str(), rex::cvar::GetFlagByName("android_tmp_dir").c_str(),
+      rex::cvar::GetFlagByName("android_gpu_driver_dir").c_str(), rex::cvar::GetFlagByName("android_gpu_driver_name").c_str());
+  const std::string name = rex::cvar::GetFlagByName("android_gpu_driver_name");
+  if (!handle && !name.empty()) {
+    RGPU_ERROR("[driver] {} no se pudo abrir: se usa el driver del sistema", name);
+    handle = rex_android_open_vulkan("", "", "", "");
+  } else {
+    RGPU_INFO("[driver] {}", name.empty() ? "del sistema" : name);
+  }
+  if (handle)
+    plume::SetAndroidVulkanLoader(dlsym(handle, "vkGetInstanceProcAddr"));
+}
+#endif
+
 // After plume loaded the Vulkan functions (plume::CreateVulkanInterface).
 void RouteVulkanPipelineCreation() {
   if (!vkCreateGraphicsPipelines || vkCreateGraphicsPipelines == CreateGraphicsPipelines)
@@ -305,6 +331,9 @@ std::unique_ptr<plume::RenderInterface> CreateRenderInterface() {
 #endif
   if (REXCVAR_GET(renut_vulkan_debug_layers))
     EnableVulkanDebugLayers();
+#if defined(__ANDROID__)
+  OpenAndroidDriver();
+#endif
   auto render_interface = plume::CreateVulkanInterface();
   if (render_interface)
     RouteVulkanPipelineCreation();

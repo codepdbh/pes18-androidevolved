@@ -195,6 +195,12 @@ std::filesystem::path GetExecutablePath() {
 }
 
 std::filesystem::path GetExecutableFolder() {
+#if defined(__ANDROID__)
+  // El proceso es app_process, en /system/bin: la Activity da la carpeta de la app (ajustes, caches, registros).
+  if (const char* carpeta = std::getenv("REX_APP_FOLDER"); carpeta && *carpeta) {
+    return std::filesystem::path(carpeta);
+  }
+#endif
   return GetExecutablePath().parent_path();
 }
 
@@ -761,4 +767,11 @@ std::vector<FileInfo> ListFiles(const std::filesystem::path& path) {
 }
 
 }  // namespace filesystem
+
+#if defined(__ANDROID__)
+// La app lee por rutas (permiso de todos los archivos): no hay descriptores content://.
+bool filesystem::IsAndroidContentUri(const std::string_view source) { return source.rfind("content://", 0) == 0; }
+int filesystem::OpenAndroidContentFileDescriptor(const std::string_view, const char*) { return -1; }
+#endif
+
 }  // namespace rex

@@ -1,5 +1,8 @@
 // banjo-nx (2026-10-17): see banjo_renut_tuning.h.
 #include "banjo_switch_default.h"  // banjo-nx (port 251): BANJO_SWITCH_DEFAULT
+#if defined(__ANDROID__)
+#include "android/android_perf.h"
+#endif
 #include "renut_engine/gpu/backend/render_thread.h"
 #include "renut_engine/gpu/backend/video.h"
 #include <rex/frame_latency.h>
@@ -1956,6 +1959,10 @@ bool S4CaptureFrameBoundaryLocked();  // S4ep2-XBLA-nx (s4ep2_frame_capture): re
 namespace banjo::renut_gpu {
 
 void StatsGameFrame() {
+#if defined(__ANDROID__)
+  static thread_local const bool heavy = (pes18::android::HeavyThread("game"), true);
+  (void)heavy;
+#endif
   const auto now = std::chrono::steady_clock::now();
   std::lock_guard lock(g_stats.mutex);
   if (g_stats.start == std::chrono::steady_clock::time_point{}) {
@@ -3468,6 +3475,9 @@ void NameHostThread(const char *name) {
 
 void OnRenderThreadStart() {
   LatchTuning();  // banjo-nx (2026-10-27): before any draw reads the switches (Latch's plain load)
+#if defined(__ANDROID__)
+  pes18::android::HeavyThread("render");
+#endif
 #if REX_PLATFORM_SWITCH
   const bool priority_ok = RexSwitchSetCurrentThreadPriorityOk(kRenderThreadPriority);
   const int32_t core = REXCVAR_GET(banjo_ring_core);
@@ -3500,6 +3510,9 @@ void OnSubmitWorkerStart(int32_t core) {
               RexSwitchCurrentCore());
 #else
   (void)core;
+#if defined(__ANDROID__)
+  pes18::android::HeavyThread("submit");
+#endif
 #endif
 }
 
@@ -3513,6 +3526,9 @@ void NameBackgroundThread(const char *what) {
 }  // namespace
 #endif
 void OnBackgroundThreadStart(const char *what) {
+#if defined(__ANDROID__)
+  pes18::android::BackgroundThread();
+#endif
 #if REX_PLATFORM_SWITCH
   const bool priority_ok = RexSwitchSetCurrentThreadPriorityOk(kBackgroundPriority);
   // sasrt-nx (2026-11-22): the compile threads by sasrt_compile_threads_core; the ring cleaner (not a compile) stays

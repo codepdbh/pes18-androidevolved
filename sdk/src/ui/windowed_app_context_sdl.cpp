@@ -41,7 +41,13 @@ bool SDLWindowedAppContext::Initialize() {
   // Picked before SDL_InitSubSystem, long before a graphics instance can say
   // which surface extensions it has, so the cvar is the escape hatch.
   std::string requested_driver = REXCVAR_GET(video_driver);
-#if REX_PLATFORM_MAC
+#if REX_PLATFORM_IOS
+  // PARCHE LOCAL - iOS: the same CAMetalLayer surface, from SDL's UIKit driver (there is no
+  // Cocoa on iOS: "cocoa not available").
+  if (requested_driver.empty()) {
+    requested_driver = "uikit";
+  }
+#elif REX_PLATFORM_MAC
   // macOS presents via a CAMetalLayer surface obtained from the Cocoa driver.
   if (requested_driver.empty()) {
     requested_driver = "cocoa";
@@ -169,6 +175,23 @@ void SDLWindowedAppContext::ProcessEvent(SDL_Event& event) {
       }
       break;
     }
+#if REX_PLATFORM_ANDROID
+    // The activity's surface is destroyed in the background and replaced when it comes back.
+    case SDL_EVENT_WILL_ENTER_BACKGROUND:
+    case SDL_EVENT_DID_ENTER_BACKGROUND:
+    case SDL_EVENT_WILL_ENTER_FOREGROUND:
+    case SDL_EVENT_DID_ENTER_FOREGROUND: {
+      const bool primer_plano =
+          event.type == SDL_EVENT_WILL_ENTER_FOREGROUND || event.type == SDL_EVENT_DID_ENTER_FOREGROUND;
+      for (const auto& [id, window] : windows_) {
+        (void)window;
+        if (WindowSDL* w = GetWindow(id)) {
+          w->HandleAndroidLifecycle(primer_plano);
+        }
+      }
+      break;
+    }
+#endif
     case SDL_EVENT_DROP_FILE: {
       if (WindowSDL* window = GetWindow(event.drop.windowID)) {
         window->HandleDropEvent(event);

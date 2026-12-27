@@ -70,3 +70,7 @@ local.properties
 /android/**/build/
 /android/**/jniLibs/
 .claude/
+
+# El driver Turnip (Mesa, MIT) que trae la app
+!/android/app/src/main/assets/
+!/android/app/src/main/assets/drivers/turnip.zip

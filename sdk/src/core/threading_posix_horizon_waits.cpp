@@ -86,7 +86,7 @@ static_assert(REX_PLATFORM_LINUX || REX_PLATFORM_MAC,
 #if REX_PLATFORM_ANDROID
 #include <dlfcn.h>
 
-#include <rex/main_android.h>
+#include <android/api-level.h>
 #include <rex/string.h>
 #endif
 
@@ -339,7 +339,7 @@ static int (*android_pthread_getname_np_)(pthread_t pthread, char *buf,
                                           size_t n);
 
 void AndroidInitialize() {
-  if (rex::GetAndroidApiLevel() >= 26) {
+  if (android_get_device_api_level() >= 26) {
     android_libc_ = dlopen("libc.so", RTLD_NOW);
     assert_not_null(android_libc_);
     if (android_libc_) {

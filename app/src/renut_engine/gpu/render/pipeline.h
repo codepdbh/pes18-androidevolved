@@ -45,6 +45,15 @@ struct DrawPushConstants {
 constexpr uint32_t kVertexConstantsSet = 5;
 constexpr uint32_t kPixelConstantsSet = 6;
 constexpr uint32_t kSharedConstantsSet = 7;
+// Android: Mali, PowerVR and Qualcomm's own driver bind four descriptor sets, not eight. The guest shaders' sets are packed
+// when their SPIR-V is loaded (render/spirv_mobile.h): 0 the textures (all the dimensions: the same descriptors), 1 the
+// samplers, 2 the three constant buffers (bindings 0-2).
+#if defined(__ANDROID__)
+constexpr bool kPackedSets = true;
+#else
+constexpr bool kPackedSets = false;
+#endif
+constexpr uint32_t kPackedConstantsSet = 2;
 
 bool BuildDrawLayout(VideoState &s);
 

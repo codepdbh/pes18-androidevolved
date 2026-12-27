@@ -29,7 +29,7 @@
 
 #include <rex/platform.h>
 
-#if REX_PLATFORM_SWITCH
+#if REX_PLATFORM_SWITCH || (REX_PLATFORM_ANDROID && REX_ARCH_ARM64)
 
 #include <rex/thread/fiber.h>
 
