@@ -167,7 +167,13 @@ bool SDLAudioDriver::Initialize() {
 
   // A 1-channel device gets the stereo fold too, then SDL collapses to mono.
   // Handing it a 6ch stream instead would use SDL's own downmix.
-  if (obtained_spec.channels <= 2) {
+  bool stereo = obtained_spec.channels <= 2;
+#if defined(__ANDROID__)
+  // AAudio takes six channels on any phone but as an index mask, without positions, and the mixer plays the first two
+  // alone: the centre (PES's commentators) and the surrounds were lost. The fold keeps them all.
+  stereo = true;
+#endif
+  if (stereo) {
     SDL_DestroyAudioStream(sdl_stream_);
     sdl_stream_ = nullptr;
     desired_spec.channels = 2;

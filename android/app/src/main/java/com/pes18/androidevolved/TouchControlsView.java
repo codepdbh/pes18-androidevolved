@@ -4,8 +4,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -113,7 +117,7 @@ public final class TouchControlsView extends View {
         prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         setClickable(true);
         setHapticFeedbackEnabled(true);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
+        text.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         text.setTextAlign(Paint.Align.CENTER);
         stroke.setStyle(Paint.Style.STROKE);
         dashed.setStyle(Paint.Style.STROKE);
@@ -134,10 +138,10 @@ public final class TouchControlsView extends View {
         // pulgar y los gatillos encima (correr con RB). Los letreros son los de la configuracion por defecto de PES.
         add(new Control("ls", STICK, "", "MOVER", 0, TRIGGER_NONE, grey, .15f, .68f, .42f, true));
         add(new Control("dpad", DPAD, "", "", 0, TRIGGER_NONE, grey, .315f, .85f, .22f, true));
-        add(new Control("a", BUTTON, "A", "PASE", A, TRIGGER_NONE, 0xFF2E7D32, .855f, .84f, .19f, true));
-        add(new Control("b", BUTTON, "B", "CENTRO", B, TRIGGER_NONE, 0xFFC62828, .935f, .67f, .19f, true));
-        add(new Control("x", BUTTON, "X", "TIRO", X, TRIGGER_NONE, 0xFF1565C0, .775f, .67f, .19f, true));
-        add(new Control("y", BUTTON, "Y", "HUECO", Y, TRIGGER_NONE, 0xFFF9A825, .855f, .50f, .19f, true));
+        add(new Control("a", BUTTON, "A", "PASE", A, TRIGGER_NONE, 0xFF43C463, .855f, .84f, .19f, true));
+        add(new Control("b", BUTTON, "B", "CENTRO", B, TRIGGER_NONE, 0xFFF0453F, .935f, .67f, .19f, true));
+        add(new Control("x", BUTTON, "X", "TIRO", X, TRIGGER_NONE, 0xFF3D9BFF, .775f, .67f, .19f, true));
+        add(new Control("y", BUTTON, "Y", "HUECO", Y, TRIGGER_NONE, 0xFFFFC23C, .855f, .50f, .19f, true));
         add(new Control("rb", BUTTON, "RB", "CORRER", RB, TRIGGER_NONE, grey, .70f, .87f, .18f, true));
         add(new Control("rt", TRIGGER, "RT", "", 0, TRIGGER_RIGHT, grey, .93f, .26f, .15f, true));
         add(new Control("lb", BUTTON, "LB", "CAMBIAR", LB, TRIGGER_NONE, grey, .07f, .26f, .15f, true));
@@ -567,81 +571,184 @@ public final class TouchControlsView extends View {
         }
     }
 
+    // Cristal oscuro con el color en el aro y en la letra; al pulsar, el boton se llena de su color y brilla. Los
+    // degradados son de radio 1 y se crean una vez: cada control solo mueve y escala el lienzo.
+    private static final int LIGHT = 0xFFEAF2FA, ACCENT = 0xFFFF4B3E, DARK = 0xFF2A3440;
+    private final java.util.HashMap<Integer, Shader> glows = new java.util.HashMap<>(), solids = new java.util.HashMap<>();
+    private final Shader glass = new RadialGradient(0f, -.55f, 1.7f, new int[] {0xD0465464, 0xC01B2530, 0xD00A0F15},
+            new float[] {0f, .5f, 1f}, Shader.TileMode.CLAMP);
+    private final Shader well = new RadialGradient(0f, 0f, 1f, new int[] {0x30101820, 0x60101820, 0x90080C11},
+            new float[] {0f, .7f, 1f}, Shader.TileMode.CLAMP);
+    private final Shader shine = new LinearGradient(0f, -1f, 0f, .1f, 0x50FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
+    private final Path path = new Path();
+
+    private Shader glow(int color) {
+        return glows.computeIfAbsent(color, k -> new RadialGradient(0f, 0f, 1f,
+                new int[] {withAlpha(k, 190), withAlpha(k, 110), withAlpha(k, 0)}, new float[] {.55f, .74f, 1f}, Shader.TileMode.CLAMP));
+    }
+    private Shader solid(int color) {
+        return solids.computeIfAbsent(color, k -> new RadialGradient(0f, -.5f, 1.6f,
+                new int[] {mix(k, 0xFFFFFFFF, .35f), k, mix(k, 0xFF000000, .45f)}, new float[] {0f, .5f, 1f}, Shader.TileMode.CLAMP));
+    }
+
+    /** Un circulo o una pildora (alto = r * tall) con un degradado de radio 1. */
+    private void shape(Canvas canvas, float cx, float cy, float r, float tall, Shader shader, int a) {
+        canvas.save();
+        canvas.translate(cx, cy);
+        canvas.scale(r, r);
+        fill.setColor(0xFFFFFFFF);
+        fill.setShader(shader);
+        fill.setAlpha(a);
+        rect.set(-1f, -tall, 1f, tall);
+        canvas.drawRoundRect(rect, tall, tall, fill);
+        fill.setShader(null);
+        canvas.restore();
+    }
+    private void ring(Canvas canvas, float cx, float cy, float r, float tall, float width, int color, int a) {
+        stroke.setStrokeWidth(width);
+        stroke.setColor(withAlpha(color, a));
+        float h = width * .5f;
+        rect.set(cx - r + h, cy - r * tall + h, cx + r - h, cy + r * tall - h);
+        canvas.drawRoundRect(rect, r * tall - h, r * tall - h, stroke);
+    }
+
     private void drawControl(Canvas canvas, Control c, float alpha) {
-        final float cx = c.x * getWidth(), cy = c.y * getHeight(), r = radius(c);
+        final float cx = c.x * getWidth(), cy = c.y * getHeight();
         final int a = Math.round(alpha * 255f);
         switch (c.type) {
-            case STICK: {
-                boolean held = c.pointer >= 0;
-                float bx = held ? c.originX : cx, by = held ? c.originY : cy;
-                fill.setColor(withAlpha(0xFF101820, a * 110 / 255));
-                canvas.drawCircle(bx, by, r, fill);
-                stroke.setStrokeWidth(Math.max(2f, r * .03f));
-                stroke.setColor(withAlpha(0xFFEAF2FA, a * 160 / 255));
-                canvas.drawCircle(bx, by, r, stroke);
-                float knobR = r * .42f;
-                float kx = bx + c.knobX * (r - knobR);
-                float ky = by + c.knobY * (r - knobR);
-                fill.setColor(withAlpha(held ? 0xFFFF3B30 : 0xFF3A4654, a * 220 / 255));
-                canvas.drawCircle(kx, ky, knobR, fill);
-                canvas.drawCircle(kx, ky, knobR, stroke);
-                label(canvas, c.hint, bx, by + r + r * .22f, r * .16f, a);
-                break;
-            }
-            case DPAD: {
-                float arm = r * .36f;
-                fill.setColor(withAlpha(0xFF101820, a * 110 / 255));
-                canvas.drawCircle(cx, cy, r, fill);
-                stroke.setStrokeWidth(Math.max(2f, r * .03f));
-                stroke.setColor(withAlpha(0xFFEAF2FA, a * 160 / 255));
-                canvas.drawCircle(cx, cy, r, stroke);
-                drawArrow(canvas, cx, cy - r * .6f, arm, 0, (c.dpad & DPAD_UP) != 0, a);
-                drawArrow(canvas, cx, cy + r * .6f, arm, 180, (c.dpad & DPAD_DOWN) != 0, a);
-                drawArrow(canvas, cx - r * .6f, cy, arm, 270, (c.dpad & DPAD_LEFT) != 0, a);
-                drawArrow(canvas, cx + r * .6f, cy, arm, 90, (c.dpad & DPAD_RIGHT) != 0, a);
-                break;
-            }
-            default: {
-                fill.setColor(withAlpha(0xFF000000, a * 80 / 255));
-                canvas.drawCircle(cx, cy + r * .06f, r * 1.02f, fill);
-                fill.setColor(withAlpha(c.pressed ? 0xFFFF3B30 : 0xFF18232E, a * 190 / 255));
-                canvas.drawCircle(cx, cy, r, fill);
-                stroke.setStrokeWidth(Math.max(2.5f, r * .08f));
-                stroke.setColor(withAlpha(c.pressed ? 0xFFFF8A80 : c.color == 0xFF2A3440 ? 0xFFEAF2FA : c.color,
-                        a * 230 / 255));
-                canvas.drawCircle(cx, cy, r - stroke.getStrokeWidth() * .5f, stroke);
-                boolean shortLabel = c.label.length() <= 2;
-                float main = shortLabel ? r * (c.label.length() == 1 ? .85f : .6f) : r * .42f;
-                if (c.hint.isEmpty()) {
-                    label(canvas, c.label, cx, cy + main * .36f, main, a);
-                } else {
-                    label(canvas, c.label, cx, cy + main * .12f, main, a);
-                    label(canvas, c.hint, cx, cy + r * .62f, r * .26f, a);
-                }
-                break;
-            }
+            case STICK: drawStick(canvas, c, cx, cy, radius(c), a); break;
+            case DPAD: drawDpad(canvas, c, cx, cy, radius(c), a); break;
+            default: drawButton(canvas, c, cx, cy, radius(c), a);
         }
     }
 
-    private void drawArrow(Canvas canvas, float x, float y, float size, float rotation, boolean on, int a) {
-        canvas.save();
-        canvas.rotate(rotation, x, y);
-        fill.setColor(withAlpha(on ? 0xFFFF3B30 : 0xFFEAF2FA, a * (on ? 240 : 170) / 255));
-        android.graphics.Path p = new android.graphics.Path();
-        p.moveTo(x, y - size * .5f);
-        p.lineTo(x + size * .5f, y + size * .35f);
-        p.lineTo(x - size * .5f, y + size * .35f);
-        p.close();
-        canvas.drawPath(p, fill);
-        canvas.restore();
+    private void drawButton(Canvas canvas, Control c, float cx, float cy, float full, int a) {
+        final boolean face = c.color != DARK, small = c.type == MENU || c.mask == BACK || c.mask == START;
+        final boolean shoulder = c.type == TRIGGER || c.mask == LB;
+        final float tall = shoulder ? .62f : c.mask == BACK || c.mask == START ? .66f : 1f;
+        final int color = face ? c.color : ACCENT;
+        final float r = c.pressed ? full * .95f : full;
+        if (c.pressed) shape(canvas, cx, cy, full * 1.35f, 1f, glow(color), a);
+        shape(canvas, cx, cy, r, tall, c.pressed ? solid(color) : glass, a);
+        shape(canvas, cx, cy, r * .93f, tall * .93f, shine, a * (c.pressed ? 150 : 90) / 255);
+        ring(canvas, cx, cy, r, tall, Math.max(2f, r * (face ? .06f : .035f)), c.pressed ? 0xFFFFFFFF : face ? c.color : LIGHT,
+                a * (c.pressed ? 200 : face ? 255 : 130) / 255);
+        final int ink = c.pressed || !face ? 0xFFFFFFFF : mix(c.color, 0xFFFFFFFF, .35f);
+        if (c.type == MENU) { drawGear(canvas, cx, cy, r * .5f, a); return; }
+        if (small) { drawMenuIcon(canvas, cx, cy, r * .34f, c.mask == START, a); return; }
+        final float main = c.label.length() == 1 ? r * .86f : r * .58f;
+        if (c.hint.isEmpty()) {
+            label(canvas, c.label, cx, cy + main * .36f, main, ink, a);
+        } else if (shoulder) {
+            label(canvas, c.label, cx, cy + main * .12f, main * .9f, ink, a);
+            label(canvas, c.hint, cx, cy + r * .4f, r * .23f, 0xFFD5DEE8, a);
+        } else {
+            label(canvas, c.label, cx, cy + main * .2f, main, ink, a);
+            label(canvas, c.hint, cx, cy + r * .6f, r * .23f, c.pressed ? 0xFFFFFFFF : 0xFFD5DEE8, a);
+        }
     }
 
-    private void label(Canvas canvas, String s, float x, float baseline, float size, int a) {
+    private void drawStick(Canvas canvas, Control c, float x, float y, float r, int a) {
+        final boolean held = c.pointer >= 0;
+        final float cx = held ? c.originX : x, cy = held ? c.originY : y, knobR = r * .43f;
+        shape(canvas, cx, cy, r, 1f, well, a);
+        ring(canvas, cx, cy, r, 1f, Math.max(2f, r * .018f), LIGHT, a * 120 / 255);
+        // Cuatro marcas en el aro; se enciende la del lado hacia el que se mueve.
+        for (int i = 0; i < 4; i++) {
+            float dx = i == 1 ? 1f : i == 3 ? -1f : 0f, dy = i == 0 ? -1f : i == 2 ? 1f : 0f;
+            boolean on = held && c.knobX * dx + c.knobY * dy > .4f;
+            drawArrow(canvas, cx + dx * r * .83f, cy + dy * r * .83f, r * .15f, i * 90f, on, a * (on ? 255 : 150) / 255);
+        }
+        final float kx = cx + c.knobX * (r - knobR), ky = cy + c.knobY * (r - knobR);
+        if (held) shape(canvas, kx, ky, knobR * 1.35f, 1f, glow(ACCENT), a);
+        shape(canvas, kx, ky, knobR, 1f, held ? solid(ACCENT) : glass, a);
+        shape(canvas, kx, ky, knobR * .92f, .92f, shine, a * 110 / 255);
+        ring(canvas, kx, ky, knobR, 1f, Math.max(2f, knobR * .045f), LIGHT, a * 170 / 255);
+        ring(canvas, kx, ky, knobR * .62f, 1f, Math.max(1.5f, knobR * .03f), LIGHT, a * 70 / 255);
+    }
+
+    private void drawDpad(Canvas canvas, Control c, float cx, float cy, float r, int a) {
+        // Una cruz de una pieza, con las esquinas redondeadas.
+        final float l = r * .98f, w = r * .34f, k = r * .14f;
+        path.rewind();
+        path.addRoundRect(cx - l, cy - w, cx + l, cy + w, k, k, Path.Direction.CW);
+        cross.rewind();
+        cross.addRoundRect(cx - w, cy - l, cx + w, cy + l, k, k, Path.Direction.CW);
+        path.op(cross, Path.Op.UNION);
+        fill.setColor(withAlpha(0xFF18222D, a * 205 / 255));
+        canvas.drawPath(path, fill);
+        for (int i = 0; i < 4; i++) {
+            float dx = i == 1 ? 1f : i == 3 ? -1f : 0f, dy = i == 0 ? -1f : i == 2 ? 1f : 0f;
+            boolean on = (c.dpad & (i == 0 ? DPAD_UP : i == 1 ? DPAD_RIGHT : i == 2 ? DPAD_DOWN : DPAD_LEFT)) != 0;
+            if (on) {
+                float px = cx + dx * (l - w), py = cy + dy * (l - w);
+                shape(canvas, px, py, w * 1.7f, 1f, glow(ACCENT), a);
+            }
+            drawArrow(canvas, cx + dx * r * .68f, cy + dy * r * .68f, r * .3f, i * 90f, on, a * (on ? 255 : 210) / 255);
+        }
+        stroke.setStrokeWidth(Math.max(2f, r * .035f));
+        stroke.setColor(withAlpha(LIGHT, a * 130 / 255));
+        canvas.drawPath(path, stroke);
+        ring(canvas, cx, cy, r * .17f, 1f, Math.max(1.5f, r * .025f), LIGHT, a * 80 / 255);
+    }
+    private final Path cross = new Path();
+
+    private void drawArrow(Canvas canvas, float x, float y, float size, float rotation, boolean on, int a) {
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.rotate(rotation);
+        fill.setColor(withAlpha(on ? 0xFFFFFFFF : LIGHT, a));
+        path2.rewind();
+        path2.moveTo(0f, -size * .45f);
+        path2.lineTo(size * .5f, size * .35f);
+        path2.lineTo(-size * .5f, size * .35f);
+        path2.close();
+        canvas.drawPath(path2, fill);
+        canvas.restore();
+    }
+    private final Path path2 = new Path();
+
+    /** START: tres rayas. BACK: dos ventanas, como en los mandos de Xbox. */
+    private void drawMenuIcon(Canvas canvas, float cx, float cy, float s, boolean start, int a) {
+        stroke.setStrokeWidth(Math.max(2f, s * .22f));
+        stroke.setColor(withAlpha(0xFFFFFFFF, a));
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        if (start) {
+            for (int i = -1; i <= 1; i++) canvas.drawLine(cx - s, cy + i * s * .62f, cx + s, cy + i * s * .62f, stroke);
+        } else {
+            canvas.drawRoundRect(cx - s * .35f, cy - s * .2f, cx + s, cy + s * .8f, s * .15f, s * .15f, stroke);
+            canvas.drawLine(cx - s, cy + s * .3f, cx - s, cy - s * .8f, stroke);
+            canvas.drawLine(cx - s, cy - s * .8f, cx + s * .35f, cy - s * .8f, stroke);
+        }
+        stroke.setStrokeCap(Paint.Cap.BUTT);
+    }
+
+    private void drawGear(Canvas canvas, float cx, float cy, float s, int a) {
+        stroke.setColor(withAlpha(0xFFFFFFFF, a));
+        stroke.setStrokeWidth(s * .3f);
+        canvas.drawCircle(cx, cy, s * .58f, stroke);
+        for (int i = 0; i < 8; i++) {
+            double t = Math.PI / 4 * i;
+            float x = (float) Math.cos(t), y = (float) Math.sin(t);
+            canvas.drawLine(cx + x * s * .68f, cy + y * s * .68f, cx + x * s, cy + y * s, stroke);
+        }
+    }
+
+    private static int mix(int from, int to, float t) {
+        int out = 0xFF000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int f = from >> shift & 255, g = to >> shift & 255;
+            out |= Math.round(f + (g - f) * t) << shift;
+        }
+        return out;
+    }
+
+    private void label(Canvas canvas, String s, float x, float baseline, float size, int color, int a) {
         if (s == null || s.isEmpty()) {
             return;
         }
         text.setTextSize(size);
-        text.setColor(withAlpha(0xFFFFFFFF, a));
+        text.setColor(withAlpha(color, a));
         text.setShadowLayer(size * .15f, 0f, size * .05f, withAlpha(0xFF000000, a));
         canvas.drawText(s, x, baseline, text);
         text.clearShadowLayer();
