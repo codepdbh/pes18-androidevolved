@@ -79,13 +79,14 @@ Probado en **un solo teléfono**: Redmi Note 8 (Snapdragon 665, Adreno 610, 4 GB
 | 720p | Velocidad normal; unas 19 imágenes dibujadas por segundo |
 | 480p con texturas BC descomprimidas en la CPU | Velocidad normal; unas 31 imágenes por segundo |
 
-También van los menús, el sonido, las repeticiones, el mod de español latino, guardar y cargar los ajustes, salir al inicio
+Se jugó un partido completo de unos 13 minutos sin cierres, con 1,2 GB de memoria estables y la batería a 32 °C. También
+van los menús, el sonido, las repeticiones, el mod de español latino, guardar y cargar los ajustes, salir al inicio
 de Android y volver.
 
 **Sin probar todavía**:
 
 - Mali, Immortalis, Xclipse, PowerVR y otras Adreno. Hay código para ellas, pero nadie las ha visto funcionar.
-- Un campeonato o una carrera completos, y las opciones en línea.
+- Un campeonato o una carrera, y las opciones en línea.
 - Las resoluciones 540p y 1080p.
 
 En el Redmi Note 8, el driver de fábrica no sirve porque le falta `VK_EXT_descriptor_indexing`: hay que usar Turnip, que es
