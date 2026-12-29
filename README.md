@@ -68,7 +68,11 @@ en Extras, ajustes de sistema, ajustes de idioma.
 ## Si algo falla
 
 **Reportar un problema**, en el lanzador, prepara el informe. Di qué teléfono es y qué se veía en la pantalla.
-En Adreno, prueba a cambiar de driver; si va lento, baja la resolución a 480p o 360p.
+Si va lento, baja la resolución a 480p o 360p.
+
+En Adreno, empieza con **Driver → Automático (recomendado)**. Para probar otro driver, toca **Driver → Importar ZIP**
+y elige el archivo sin descomprimirlo. Si lo descargaste con [Driver Driver](https://github.com/chosen-man/driver-driver/blob/main/docs/start/es.md),
+búscalo en la subcarpeta del creador. Si la imagen empeora, vuelve a **Automático (recomendado)**.
 
 ## Estado
 
